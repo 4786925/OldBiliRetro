@@ -46,6 +46,9 @@ public class DeviceCompat {
     /** 按安卓版本给默认清晰度（用户未手动设置时使用）——播放只保留 360P/720P */
     public static int defaultQuality() {
         int sdk = Build.VERSION.SDK_INT;
+        if (sdk < 9) {
+            return 6;    // 2.1/2.2：240P，解码压力小很多
+        }
         if (sdk < 21) {
             return 16;   // 2.3~4.4：360P
         }

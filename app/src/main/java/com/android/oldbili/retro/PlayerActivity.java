@@ -459,7 +459,14 @@ public class PlayerActivity extends Activity {
             // 老 Android 的 SurfaceView 在模拟器上会出现 stride 不匹配的黑条/黑块：
             // 把 Surface 缓冲固定成视频原始尺寸，让系统负责缩放到 View 大小。
             try {
-                mSurfaceView.getHolder().setFixedSize(mVideoWidth, mVideoHeight);
+                int fixedW = mVideoWidth;
+                int fixedH = mVideoHeight;
+                // 2.x：Canvas 输出很慢，缩小 Surface 缓冲，让合成器放大，减少 CPU 拷贝
+                if (android.os.Build.VERSION.SDK_INT < 9 && fixedW > 480) {
+                    fixedW = 480;
+                    fixedH = Math.max(1, mVideoHeight * 480 / mVideoWidth);
+                }
+                mSurfaceView.getHolder().setFixedSize(fixedW, fixedH);
             } catch (Exception ignored) {
             }
             // SurfaceView：布局按显示比例等比缩放（至少一边铺满容器，不变形拉伸）
@@ -486,6 +493,10 @@ public class PlayerActivity extends Activity {
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec", hwDecode ? 1 : 0);
         // 2.3 以下没有 libOpenSLES，固定走 AudioTrack
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "opensles", 0);
+        if (android.os.Build.VERSION.SDK_INT < 9) {
+            // 2.1/2.2：CPU 弱，开启非标准优化（跳过去块/IDCT 等），优先保证帧率
+            player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "fast", 1);
+        }
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-auto-rotate", 1);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-handle-resolution-change", 1);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "framedrop",
