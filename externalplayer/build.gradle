@@ -39,4 +39,11 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_7
         targetCompatibility JavaVersion.VERSION_1_7
     }
+
+    sourceSets {
+        main {
+            // 复用主工程的 IJK so（全架构）
+            jniLibs.srcDirs = ['../app/src/main/jniLibs']
+        }
+    }
 }

@@ -11,8 +11,11 @@ import android.view.SurfaceView;
 import android.view.View;
 import android.widget.TextView;
 
+import tv.danmaku.ijk.media.player.IjkMediaPlayer;
+
 /**
- * Retro 视频播放器：独立可用的极简播放器。
+ * Retro 视频播放器：优先使用 IJK/FFmpeg 软件解码（支持 H.264 High profile），
+ * 失败再回退系统 MediaPlayer。
  * 也接受 OldBiliRetro 的协同调用（action=...PLAY，附带 path/url/seek_ms）。
  */
 public class MainActivity extends Activity {
@@ -21,9 +24,11 @@ public class MainActivity extends Activity {
     private TextView mStatus;
     private TextView mBtnPlay;
     private TextView mTime;
-    private MediaPlayer mPlayer;
+    private IjkMediaPlayer mIjk;
+    private MediaPlayer mSystem;
     private String mSource;
     private boolean mPrepared;
+    private boolean mUsingIjk;
     private long mStartSeekMs = -1;
     private final Handler mHandler = new Handler();
     private final Runnable mTick = new Runnable() {
@@ -43,19 +48,20 @@ public class MainActivity extends Activity {
         mBtnPlay = (TextView) findViewById(R.id.btn_play);
         mTime = (TextView) findViewById(R.id.time);
 
+        try {
+            mSurface.getHolder().setType(SurfaceHolder.SURFACE_TYPE_PUSH_BUFFERS);
+        } catch (Throwable ignored) {
+        }
+
         mSurface.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override
             public void surfaceCreated(SurfaceHolder holder) {
-                if (mPlayer != null) {
-                    mPlayer.setDisplay(holder);
-                }
+                attachSurface();
             }
 
             @Override
             public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
-                if (mPlayer != null) {
-                    mPlayer.setDisplay(holder);
-                }
+                attachSurface();
             }
 
             @Override
@@ -108,79 +114,156 @@ public class MainActivity extends Activity {
         return null;
     }
 
+    private void attachSurface() {
+        try {
+            SurfaceHolder h = mSurface.getHolder();
+            if (h.getSurface() == null || !h.getSurface().isValid()) {
+                return;
+            }
+            if (mUsingIjk && mIjk != null) {
+                mIjk.setDisplay(h);
+            } else if (mSystem != null) {
+                mSystem.setDisplay(h);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private void startPlay() {
         mStatus.setText("正在打开…");
+        mStartSeekMs = getIntent() == null ? -1 : getIntent().getLongExtra("seek_ms", -1);
         try {
-            releasePlayer();
-            mPlayer = new MediaPlayer();
-            if (mSource.startsWith("content://")) {
-                mPlayer.setDataSource(this, Uri.parse(mSource));
-            } else {
-                mPlayer.setDataSource(mSource);
+            mUsingIjk = true;
+            mIjk = new IjkMediaPlayer();
+            mIjk.setDataSource(mSource);
+            if (mSource.startsWith("http")) {
+                String headers = getIntent() == null ? null : getIntent().getStringExtra("headers");
+                if (headers != null && headers.length() > 0) {
+                    mIjk.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "headers", headers);
+                }
             }
-            if (mSurface.getHolder().getSurface() != null && mSurface.getHolder().getSurface().isValid()) {
-                mPlayer.setDisplay(mSurface.getHolder());
-            }
-            mPlayer.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+            mIjk.setOnPreparedListener(new tv.danmaku.ijk.media.player.IMediaPlayer.OnPreparedListener() {
                 @Override
-                public void onPrepared(MediaPlayer mp) {
+                public void onPrepared(tv.danmaku.ijk.media.player.IMediaPlayer mp) {
                     mPrepared = true;
                     mStatus.setText("");
+                    attachSurface();
                     if (mStartSeekMs > 0) {
                         mp.seekTo((int) mStartSeekMs);
                     }
                     mp.start();
-                    updateTime();
                     mHandler.removeCallbacks(mTick);
                     mHandler.post(mTick);
                 }
             });
-            mPlayer.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+            mIjk.setOnCompletionListener(new tv.danmaku.ijk.media.player.IMediaPlayer.OnCompletionListener() {
                 @Override
-                public void onCompletion(MediaPlayer mp) {
+                public void onCompletion(tv.danmaku.ijk.media.player.IMediaPlayer mp) {
                     mStatus.setText("播放结束");
                     mBtnPlay.setText("播放");
                 }
             });
-            mPlayer.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+            mIjk.setOnErrorListener(new tv.danmaku.ijk.media.player.IMediaPlayer.OnErrorListener() {
+                @Override
+                public boolean onError(tv.danmaku.ijk.media.player.IMediaPlayer mp, int what, int extra) {
+                    fallbackToSystem("IJK 解码失败");
+                    return true;
+                }
+            });
+            mIjk.prepareAsync();
+        } catch (Throwable e) {
+            fallbackToSystem("IJK 不可用：" + e);
+        }
+    }
+
+    private void fallbackToSystem(String reason) {
+        android.util.Log.w("RetroPlayer", reason);
+        try {
+            if (mIjk != null) {
+                mIjk.release();
+                mIjk = null;
+            }
+        } catch (Throwable ignored) {
+        }
+        mUsingIjk = false;
+        try {
+            mSystem = new MediaPlayer();
+            if (mSource.startsWith("content://")) {
+                mSystem.setDataSource(this, Uri.parse(mSource));
+            } else {
+                mSystem.setDataSource(mSource);
+            }
+            mSystem.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+                @Override
+                public void onPrepared(MediaPlayer mp) {
+                    mPrepared = true;
+                    mStatus.setText("");
+                    attachSurface();
+                    if (mStartSeekMs > 0) {
+                        mp.seekTo((int) mStartSeekMs);
+                    }
+                    mp.start();
+                    mHandler.removeCallbacks(mTick);
+                    mHandler.post(mTick);
+                }
+            });
+            mSystem.setOnErrorListener(new MediaPlayer.OnErrorListener() {
                 @Override
                 public boolean onError(MediaPlayer mp, int what, int extra) {
-                    mStatus.setText("播放失败：系统解码器不支持这个视频\n\n"
-                            + "可以回到 OldBiliRetro 换清晰度或重试");
+                    mStatus.setText("播放失败：IJK 与系统解码器都无法播放这个视频");
                     mPrepared = false;
                     return true;
                 }
             });
-            mStartSeekMs = getIntent() == null ? -1 : getIntent().getLongExtra("seek_ms", -1);
-            mPlayer.prepareAsync();
+            mSystem.prepareAsync();
+            mPrepared = false;
         } catch (Throwable e) {
-            mStatus.setText("打开失败：" + e);
+            mStatus.setText("播放失败：" + e);
         }
     }
 
     private void togglePlay() {
-        if (mPlayer == null || !mPrepared) {
+        if (!mPrepared) {
             return;
         }
         try {
-            if (mPlayer.isPlaying()) {
-                mPlayer.pause();
-                mBtnPlay.setText("播放");
-            } else {
-                mPlayer.start();
-                mBtnPlay.setText("暂停");
+            if (mUsingIjk && mIjk != null) {
+                if (mIjk.isPlaying()) {
+                    mIjk.pause();
+                    mBtnPlay.setText("播放");
+                } else {
+                    mIjk.start();
+                    mBtnPlay.setText("暂停");
+                }
+            } else if (mSystem != null) {
+                if (mSystem.isPlaying()) {
+                    mSystem.pause();
+                    mBtnPlay.setText("播放");
+                } else {
+                    mSystem.start();
+                    mBtnPlay.setText("暂停");
+                }
             }
         } catch (Throwable ignored) {
         }
     }
 
     private void updateTime() {
-        if (mPlayer == null || !mPrepared) {
+        if (!mPrepared) {
             return;
         }
         try {
-            int pos = mPlayer.getCurrentPosition() / 1000;
-            int dur = mPlayer.getDuration() / 1000;
+            int pos;
+            int dur;
+            if (mUsingIjk && mIjk != null) {
+                pos = (int) mIjk.getCurrentPosition() / 1000;
+                dur = (int) mIjk.getDuration() / 1000;
+            } else if (mSystem != null) {
+                pos = mSystem.getCurrentPosition() / 1000;
+                dur = mSystem.getDuration() / 1000;
+            } else {
+                return;
+            }
             mTime.setText(fmt(pos) + " / " + fmt(dur));
         } catch (Throwable ignored) {
         }
@@ -195,21 +278,28 @@ public class MainActivity extends Activity {
         return m + ":" + (s < 10 ? "0" + s : String.valueOf(s));
     }
 
-    private void releasePlayer() {
+    private void releaseAll() {
         mPrepared = false;
-        if (mPlayer != null) {
+        if (mIjk != null) {
             try {
-                mPlayer.release();
+                mIjk.release();
             } catch (Throwable ignored) {
             }
-            mPlayer = null;
+            mIjk = null;
+        }
+        if (mSystem != null) {
+            try {
+                mSystem.release();
+            } catch (Throwable ignored) {
+            }
+            mSystem = null;
         }
     }
 
     @Override
     protected void onDestroy() {
         mHandler.removeCallbacks(mTick);
-        releasePlayer();
+        releaseAll();
         super.onDestroy();
     }
 }
