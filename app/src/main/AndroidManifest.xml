@@ -81,6 +81,14 @@
             android:screenOrientation="landscape"
             android:theme="@style/PlayerTheme" />
 
+        <!-- 2.3 以下缓存播放：系统 MediaPlayer 播本地文件（硬件解码） -->
+        <activity
+            android:name=".CachedPlayerActivity"
+            android:exported="false"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:screenOrientation="landscape"
+            android:theme="@style/PlayerTheme" />
+
         <!-- 登录（扫码 / Cookie 导入导出） -->
         <activity
             android:name=".LoginActivity"

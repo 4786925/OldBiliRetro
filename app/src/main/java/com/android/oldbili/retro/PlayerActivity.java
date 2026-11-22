@@ -2052,7 +2052,21 @@ public class PlayerActivity extends Activity {
                                 if (mLoadingLayout != null) {
                                     mLoadingLayout.setVisibility(View.GONE);
                                 }
-                                startPlay(file.getAbsolutePath());
+                                String path = file.getAbsolutePath();
+                                boolean external = "external".equals(
+                                        com.android.oldbili.retro.util.Sp.getString(
+                                                com.android.oldbili.retro.util.Sp.SET_PLAYER_CORE,
+                                                "builtin")) && isExternalPlayerInstalled();
+                                if (external) {
+                                    startPlay(path);
+                                    return;
+                                }
+                                android.content.Intent cached = new android.content.Intent(
+                                        PlayerActivity.this, CachedPlayerActivity.class);
+                                cached.putExtra("path", path);
+                                cached.putExtra("seek_ms", mStartSeekMs);
+                                startActivity(cached);
+                                finish();
                             }
                         });
                     }
