@@ -28,3 +28,6 @@
 
 # 禁止跨类内联：低版本系统上会把 API 14+ 的匿名类引用内联进 OldBiliApp，导致 VerifyError
 -optimizations !method/inlining/*
+
+# JNI 通过类名查找，必须保留
+-keep class com.android.oldbili.retro.util.CanvasRenderer { *; }
