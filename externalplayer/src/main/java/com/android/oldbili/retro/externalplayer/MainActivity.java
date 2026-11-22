@@ -160,6 +160,15 @@ public class MainActivity extends Activity {
                     mHandler.post(mTick);
                 }
             });
+            mIjk.setOnVideoSizeChangedListener(
+                    new tv.danmaku.ijk.media.player.IMediaPlayer.OnVideoSizeChangedListener() {
+                        @Override
+                        public void onVideoSizeChanged(
+                                tv.danmaku.ijk.media.player.IMediaPlayer mp,
+                                int width, int height, int sarNum, int sarDen) {
+                            fixSurfaceSize(width, height);
+                        }
+                    });
             mIjk.setOnCompletionListener(new tv.danmaku.ijk.media.player.IMediaPlayer.OnCompletionListener() {
                 @Override
                 public void onCompletion(tv.danmaku.ijk.media.player.IMediaPlayer mp) {
@@ -177,6 +186,23 @@ public class MainActivity extends Activity {
             mIjk.prepareAsync();
         } catch (Throwable e) {
             fallbackToSystem("IJK 不可用：" + e);
+        }
+    }
+
+    private void fixSurfaceSize(int w, int h) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        try {
+            int fixedW = w;
+            int fixedH = h;
+            // 2.x 渲染走 Canvas，缩小 Surface 缓冲后可 1:1 绘制，避免每帧缩放
+            if (android.os.Build.VERSION.SDK_INT < 9 && fixedW > 480) {
+                fixedW = 480;
+                fixedH = Math.max(1, h * 480 / w);
+            }
+            mSurface.getHolder().setFixedSize(fixedW, fixedH);
+        } catch (Throwable ignored) {
         }
     }
 
