@@ -42,6 +42,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        try {
+            setRequestedOrientation(
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        } catch (Throwable ignored) {
+        }
         setContentView(R.layout.activity_player);
         mSurface = (SurfaceView) findViewById(R.id.surface);
         mStatus = (TextView) findViewById(R.id.status);
