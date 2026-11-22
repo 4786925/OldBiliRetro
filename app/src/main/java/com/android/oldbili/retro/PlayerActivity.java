@@ -260,8 +260,11 @@ public class PlayerActivity extends Activity {
     }
 
     private void initPlayer() {
+        android.util.Log.i("OBRPlayer", "initPlayer begin");
         mPlayer = new IjkMediaPlayer();
+        android.util.Log.i("OBRPlayer", "ctor done");
         setIjkOptions();
+        android.util.Log.i("OBRPlayer", "options done");
         mPlayer.setScreenOnWhilePlaying(true);
         mPlayer.setOnPreparedListener(new IMediaPlayer.OnPreparedListener() {
             @Override

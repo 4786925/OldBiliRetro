@@ -19,21 +19,42 @@ public class DeviceInfoUtil {
     }
 
     public static String getCpuAbi() {
-        String abi = "";
-        if (Build.VERSION.SDK_INT >= 21) {
-            String[] abis = Build.SUPPORTED_ABIS;
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < abis.length; i++) {
-                if (i > 0) {
+        // 全部用反射：SUPPORTED_ABIS(API21) / CPU_ABI2(API8) / CPU_ABI 在旧系统上都可能不存在
+        try {
+            if (Build.VERSION.SDK_INT >= 21) {
+                String[] abis = (String[]) Build.class.getField("SUPPORTED_ABIS").get(null);
+                if (abis != null && abis.length > 0) {
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < abis.length; i++) {
+                        if (i > 0) {
+                            sb.append(", ");
+                        }
+                        sb.append(abis[i]);
+                    }
+                    return sb.toString();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        StringBuilder sb = new StringBuilder();
+        try {
+            String a1 = (String) Build.class.getField("CPU_ABI").get(null);
+            if (a1 != null) {
+                sb.append(a1);
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            String a2 = (String) Build.class.getField("CPU_ABI2").get(null);
+            if (a2 != null && a2.length() > 0) {
+                if (sb.length() > 0) {
                     sb.append(", ");
                 }
-                sb.append(abis[i]);
+                sb.append(a2);
             }
-            abi = sb.toString();
-        } else {
-            abi = Build.CPU_ABI + ", " + Build.CPU_ABI2;
+        } catch (Throwable ignored) {
         }
-        return abi;
+        return sb.toString();
     }
 
     public static String getAppVersion(Context context) {
@@ -55,22 +76,6 @@ public class DeviceInfoUtil {
     public static String getRamInfo() {
         // 注意：MemoryInfo 必须先由 ActivityManager.getMemoryInfo() 填充，
         // 否则 totalMem 恒为 0（之前"安卓17显示内存 0MB"就是这个 bug）。
-        if (android.os.Build.VERSION.SDK_INT >= 16) {
-            try {
-                android.app.ActivityManager am =
-                        (android.app.ActivityManager) sAppContext.getSystemService(
-                                android.content.Context.ACTIVITY_SERVICE);
-                if (am != null) {
-                    android.app.ActivityManager.MemoryInfo mi =
-                            new android.app.ActivityManager.MemoryInfo();
-                    am.getMemoryInfo(mi);
-                    if (mi.totalMem > 0) {
-                        return (mi.totalMem / 1024 / 1024) + " MB";
-                    }
-                }
-            } catch (Exception ignored) {
-            }
-        }
         try {
             java.io.BufferedReader reader = new java.io.BufferedReader(
                     new java.io.FileReader("/proc/meminfo"));

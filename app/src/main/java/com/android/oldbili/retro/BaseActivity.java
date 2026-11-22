@@ -148,10 +148,7 @@ public class BaseActivity extends Activity {
 
     /** 3.0+ 的原生 ActionBar：显示返回箭头 */
     private void setupActionBar() {
-        android.app.ActionBar bar = getActionBar();
-        if (bar != null && mShowBack && !isTaskRoot()) {
-            bar.setDisplayHomeAsUpEnabled(true);
-        }
+        ActionBarCompat.setup(this, mShowBack);
         applyCompatTitle();
     }
 
@@ -255,20 +252,15 @@ public class BaseActivity extends Activity {
 
     /** 写存储权限：安卓6+需要运行时申请，老系统直接就有 */
     protected boolean hasStoragePermission() {
-        if (Build.VERSION.SDK_INT >= 23) {
-            return checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                    == PackageManager.PERMISSION_GRANTED;
-        }
-        return true;
+        return com.android.oldbili.retro.PermissionCompat.has(this,
+                android.Manifest.permission.WRITE_EXTERNAL_STORAGE);
     }
 
     protected void requestStoragePermission() {
-        if (Build.VERSION.SDK_INT >= 23) {
-            requestPermissions(new String[]{
-                    android.Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                    android.Manifest.permission.READ_EXTERNAL_STORAGE
-            }, 100);
-        }
+        com.android.oldbili.retro.PermissionCompat.request(this, new String[]{
+                android.Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                android.Manifest.permission.READ_EXTERNAL_STORAGE
+        }, 100);
     }
 
     // ==================== 自定义字体（LayoutInflater.Factory） ====================

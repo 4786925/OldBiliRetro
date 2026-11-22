@@ -67,8 +67,8 @@ public class CrashHandler implements Thread.UncaughtExceptionHandler {
         // 2) 尽量写一份到公共下载目录：Download/OldBiliRetro/crash/
         //    （老安卓 + 已授权存储的设备能成功），朋友没有 adb 也能把日志发回来
         try {
-            File pub = new File(android.os.Environment.getExternalStoragePublicDirectory(
-                    android.os.Environment.DIRECTORY_DOWNLOADS), "OldBiliRetro/crash");
+            File pub = new java.io.File(android.os.Environment.getExternalStorageDirectory(),
+                    "Download/OldBiliRetro/crash");
             if (!pub.exists()) {
                 pub.mkdirs();
             }

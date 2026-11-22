@@ -279,8 +279,8 @@ public class DownloadPathUtil {
     public static File getPublicDownloadsDir() {
         // getExternalStoragePublicDirectory 是安卓2.2+的接口，更老的设备直接拼路径
         if (Build.VERSION.SDK_INT >= 8) {
-            return new File(Environment.getExternalStoragePublicDirectory(
-                    Environment.DIRECTORY_DOWNLOADS), "OldBiliRetro");
+            return new File(new File(Environment.getExternalStorageDirectory(), "Download"),
+                    "OldBiliRetro");
         }
         return new File("/mnt/sdcard/Download/OldBiliRetro");
     }

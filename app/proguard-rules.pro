@@ -25,3 +25,6 @@
 
 # ---- 序列化/回调反射不涉及，保留注解 ----
 -keepattributes *Annotation*
+
+# 禁止跨类内联：低版本系统上会把 API 14+ 的匿名类引用内联进 OldBiliApp，导致 VerifyError
+-optimizations !method/inlining/*

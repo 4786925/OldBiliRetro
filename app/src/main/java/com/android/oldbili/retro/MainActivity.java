@@ -134,7 +134,7 @@ public class MainActivity extends BaseActivity {
             switchTab(0);
             return;
         }
-        super.onBackPressed();
+        finish();
     }
 
     @Override
@@ -202,7 +202,7 @@ public class MainActivity extends BaseActivity {
                 boolean asked = com.android.oldbili.retro.util.Sp.getBoolean("notify_asked", false);
                 if (!asked) {
                     com.android.oldbili.retro.util.Sp.putBoolean("notify_asked", true);
-                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1001);
+                    com.android.oldbili.retro.PermissionCompat.request(this, new String[]{"android.permission.POST_NOTIFICATIONS"}, 1001);
                 }
             }
         } catch (Throwable ignored) {
