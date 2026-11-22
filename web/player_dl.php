@@ -29,9 +29,6 @@ if ($age > 1800) {
     unset($_SESSION['extdl'][$token]);
     obr_dl_error('下载链接已过期，请重新获取。');
 }
-if (intval($tk['u']) === 1) {
-    obr_dl_error('该下载链接已使用过，请重新获取。');
-}
 if ($tk['ip'] !== obr_client_ip()) {
     obr_dl_error('下载链接与访问 IP 不一致，请重新获取。');
 }
@@ -52,8 +49,6 @@ $path = OBR_FILES . '/' . $name;
 if (!is_file($path)) {
     obr_dl_error('文件已被移除，请联系站长。');
 }
-
-$_SESSION['extdl'][$token]['u'] = 1;
 
 obr_bump_stat('downloads');
 obr_log('download', 'externalplayer ' . $name);

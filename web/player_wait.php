@@ -59,8 +59,7 @@ $dlUrl = 'player_dl.php?t=' . $token;
 $wait = 15;
 $size = filesize($path);
 
-obr_page_top('下载 Retro 视频播放器', 'retroplayer',
-        '<meta http-equiv="refresh" content="17;url=' . h($dlUrl) . '" />');
+obr_page_top('下载 Retro 视频播放器', 'retroplayer');
 ?>
 <div class="box">
     <div class="box-title">正在准备下载</div>
@@ -87,7 +86,6 @@ obr_page_top('下载 Retro 视频播放器', 'retroplayer',
     </div>
 </div>
 <noscript>
-    <meta http-equiv="refresh" content="16;url=<?php echo h($dlUrl); ?>" />
     <div class="box"><div class="box-body">
         你的浏览器没有启用脚本，请 16 秒后点击
         <a href="<?php echo h($dlUrl); ?>">此处下载</a>。
