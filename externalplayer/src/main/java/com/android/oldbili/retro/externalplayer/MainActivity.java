@@ -29,6 +29,9 @@ public class MainActivity extends Activity {
     private String mSource;
     private boolean mPrepared;
     private boolean mUsingIjk;
+    private int mVideoW;
+    private int mVideoH;
+    private boolean mWasPlaying;
     private long mStartSeekMs = -1;
     private final Handler mHandler = new Handler();
     private final Runnable mTick = new Runnable() {
@@ -56,11 +59,13 @@ public class MainActivity extends Activity {
         mSurface.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override
             public void surfaceCreated(SurfaceHolder holder) {
+                fixSurfaceSize(mVideoW, mVideoH);
                 attachSurface();
             }
 
             @Override
             public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
+                fixSurfaceSize(mVideoW, mVideoH);
                 attachSurface();
             }
 
@@ -224,6 +229,8 @@ public class MainActivity extends Activity {
         if (w <= 0 || h <= 0) {
             return;
         }
+        mVideoW = w;
+        mVideoH = h;
         try {
             int fixedW = w;
             int fixedH = h;
@@ -356,6 +363,40 @@ public class MainActivity extends Activity {
             }
             mSystem = null;
         }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        mWasPlaying = false;
+        try {
+            if (mUsingIjk && mIjk != null && mIjk.isPlaying()) {
+                mWasPlaying = true;
+                mIjk.pause();
+            } else if (mSystem != null && mSystem.isPlaying()) {
+                mWasPlaying = true;
+                mSystem.pause();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        fixSurfaceSize(mVideoW, mVideoH);
+        attachSurface();
+        if (mWasPlaying && mPrepared) {
+            try {
+                if (mUsingIjk && mIjk != null) {
+                    mIjk.start();
+                } else if (mSystem != null) {
+                    mSystem.start();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        mWasPlaying = false;
     }
 
     @Override
