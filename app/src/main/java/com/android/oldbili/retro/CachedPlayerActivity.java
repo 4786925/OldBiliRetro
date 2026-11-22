@@ -38,6 +38,15 @@ public class CachedPlayerActivity extends BaseActivity {
     };
 
     @Override
+    protected void applyScreenOrientation() {
+        try {
+            setRequestedOrientation(
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setShowBack(false);
@@ -52,19 +61,22 @@ public class CachedPlayerActivity extends BaseActivity {
         final String path = getIntent() == null ? null : getIntent().getStringExtra("path");
         mStartSeekMs = getIntent() == null ? -1 : getIntent().getLongExtra("seek_ms", -1);
 
+        // 1.x/2.x 播放视频必须使用 push buffers，否则只有声音、画面全黑
+        try {
+            mSurface.getHolder().setType(SurfaceHolder.SURFACE_TYPE_PUSH_BUFFERS);
+        } catch (Throwable ignored) {
+        }
         mSurface.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override
             public void surfaceCreated(SurfaceHolder holder) {
-                if (mPlayer != null) {
-                    mPlayer.setDisplay(holder);
-                }
+                android.util.Log.i("OBRSys", "surfaceCreated player=" + (mPlayer != null));
+                attachSurface();
             }
 
             @Override
             public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
-                if (mPlayer != null) {
-                    mPlayer.setDisplay(holder);
-                }
+                android.util.Log.i("OBRSys", "surfaceChanged " + width + "x" + height);
+                attachSurface();
             }
 
             @Override
@@ -120,9 +132,29 @@ public class CachedPlayerActivity extends BaseActivity {
             }
             mPlayer.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 @Override
-                public void onPrepared(MediaPlayer mp) {
+                public void onPrepared(final MediaPlayer mp) {
                     mPrepared = true;
                     mLoadingText.setVisibility(View.GONE);
+                    android.util.Log.i("OBRSys", "prepared " + mp.getVideoWidth() + "x"
+                            + mp.getVideoHeight() + " dur=" + mp.getDuration());
+                    if (mp.getVideoWidth() <= 0) {
+                        // 系统硬解不支持这个编码（B 站 360P 常见 High profile）
+                        mHandler.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (mPlayer != null && mPlayer.getVideoWidth() <= 0) {
+                                    fallbackToIjk();
+                                }
+                            }
+                        }, 1500);
+                    }
+                    attachSurface();
+                    mHandler.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            attachSurface();
+                        }
+                    }, 500);
                     if (mStartSeekMs > 0) {
                         mp.seekTo((int) mStartSeekMs);
                     }
@@ -131,6 +163,19 @@ public class CachedPlayerActivity extends BaseActivity {
                     updateProgress();
                     mHandler.removeCallbacks(mTick);
                     mHandler.post(mTick);
+                }
+            });
+            mPlayer.setOnVideoSizeChangedListener(new MediaPlayer.OnVideoSizeChangedListener() {
+                @Override
+                public void onVideoSizeChanged(MediaPlayer mp, int width, int height) {
+                    android.util.Log.i("OBRSys", "videoSize " + width + "x" + height);
+                    try {
+                        if (width > 0 && height > 0) {
+                            mSurface.getHolder().setFixedSize(width, height);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    attachSurface();
                 }
             });
             mPlayer.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
@@ -151,6 +196,41 @@ public class CachedPlayerActivity extends BaseActivity {
             mPlayer.prepareAsync();
         } catch (Throwable e) {
             mLoadingText.setText("打开失败：" + e);
+        }
+    }
+
+    private void fallbackToIjk() {
+        android.util.Log.w("OBRSys", "no video track support, fallback to IJK");
+        try {
+            android.widget.Toast.makeText(this,
+                    "系统解码器不支持该视频编码，已切换到内置播放器",
+                    android.widget.Toast.LENGTH_LONG).show();
+        } catch (Throwable ignored) {
+        }
+        try {
+            android.content.Intent it = new android.content.Intent(this, PlayerActivity.class);
+            it.putExtra("local_path", getIntent().getStringExtra("path"));
+            startActivity(it);
+        } catch (Throwable ignored) {
+        }
+        finish();
+    }
+
+    private void attachSurface() {
+        if (mPlayer == null) {
+            return;
+        }
+        try {
+            SurfaceHolder h = mSurface.getHolder();
+            if (h.getSurface() != null && h.getSurface().isValid()) {
+                mPlayer.setDisplay(h);
+                android.util.Log.i("OBRSys", "setDisplay ok " + h.getSurfaceFrame().width()
+                        + "x" + h.getSurfaceFrame().height());
+            } else {
+                android.util.Log.i("OBRSys", "surface not valid yet");
+            }
+        } catch (Throwable e) {
+            android.util.Log.e("OBRSys", "setDisplay failed", e);
         }
     }
 
