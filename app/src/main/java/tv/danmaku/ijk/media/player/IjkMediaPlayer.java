@@ -186,9 +186,13 @@ public final class IjkMediaPlayer extends AbstractMediaPlayer {
                 if (libLoader == null)
                     libLoader = sLocalLibLoader;
 
+                android.util.Log.i("OBRIJK", "load ijkffmpeg");
                 libLoader.loadLibrary("ijkffmpeg");
+                android.util.Log.i("OBRIJK", "load ijksdl");
                 libLoader.loadLibrary("ijksdl");
+                android.util.Log.i("OBRIJK", "load ijkplayer");
                 libLoader.loadLibrary("ijkplayer");
+                android.util.Log.i("OBRIJK", "all libs loaded");
                 mIsLibLoaded = true;
             }
         }
@@ -232,8 +236,11 @@ public final class IjkMediaPlayer extends AbstractMediaPlayer {
     }
 
     private void initPlayer(IjkLibLoader libLoader) {
+        android.util.Log.i("OBRIJK", "loadLibrariesOnce begin");
         loadLibrariesOnce(libLoader);
+        android.util.Log.i("OBRIJK", "loadLibrariesOnce done");
         initNativeOnce();
+        android.util.Log.i("OBRIJK", "initNativeOnce done");
 
         Looper looper;
         if ((looper = Looper.myLooper()) != null) {
@@ -248,7 +255,9 @@ public final class IjkMediaPlayer extends AbstractMediaPlayer {
          * Native setup requires a weak reference to our object. It's easier to
          * create it here than in C++.
          */
+        android.util.Log.i("OBRIJK", "native_setup begin");
         native_setup(new WeakReference<IjkMediaPlayer>(this));
+        android.util.Log.i("OBRIJK", "native_setup done");
     }
 
     private native void _setFrameAtTime(String imgCachePath, long startTime, long endTime, int num, int imgDefinition)
