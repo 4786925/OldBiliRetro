@@ -139,6 +139,13 @@
             android:key="set_danmaku_default"
             android:title="默认开启弹幕"
             android:defaultValue="true" />
+        <com.android.oldbili.retro.widget.SafeListPreference
+            android:key="set_player_core"
+            android:title="播放器核心"
+            android:summary="内置 IJK，或者交给 Retro 视频播放器"
+            android:entries="@array/player_core_entries"
+            android:entryValues="@array/player_core_values"
+            android:defaultValue="builtin" />
         <CheckBoxPreference
             android:key="set_playback_cache"
             android:title="缓存播放（安卓 2.3 以下）"

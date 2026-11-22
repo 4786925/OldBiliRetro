@@ -1,0 +1,66 @@
+<?php
+require dirname(__FILE__) . '/inc/bootstrap.php';
+require dirname(__FILE__) . '/inc/layout.php';
+obr_bump_stat('pv');
+obr_page_top('独立播放器下载', 'retroplayer');
+?>
+<div class="box">
+    <div class="box-title">Retro 视频播放器</div>
+    <div class="box-body">
+        <p><b>Retro 视频播放器</b> 是 OldBiliRetro 配套的独立播放器，专门给系统播放器不好用、
+            或者根本没有可用播放器的老设备准备。</p>
+        <p>包名：<code>com.android.oldbili.retro.externalplayer</code><br />
+            支持：Android 1.6 ~ 17，全架构（armeabi / armeabi-v7a / arm64-v8a / x86 / x86_64）</p>
+        <p class="small">可以单独当手机视频播放器用，也可以和 OldBiliRetro 协同工作。</p>
+    </div>
+</div>
+
+<div class="box">
+    <div class="box-title">下载</div>
+    <div class="box-body">
+        <div class="version-item">
+            <span class="v-name">Retro 视频播放器 1.0</span>
+            <div class="v-body">
+                首个版本，包含系统 MediaPlayer 与软件解码备选核心。<br />
+                <a class="btn" href="player_dl.php">下载安装包</a>
+                <span class="small">（如果显示“正在构建中”，说明安装包还没上传，请稍后再来）</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="box">
+    <div class="box-title">怎么和 OldBiliRetro 协同</div>
+    <div class="box-body">
+        <p>1. 先安装本播放器；<br />
+            2. 打开 OldBiliRetro → 设置 → 播放设置 → 播放器核心；<br />
+            3. 选择“Retro 视频播放器”。</p>
+        <p>之后在 OldBiliRetro 里点播放，会优先交给 Retro 视频播放器；
+            播放界面沿用 OldBiliRetro 的样式。</p>
+        <p><b>没有安装会怎样？</b><br />
+            OldBiliRetro 会直接打开浏览器跳转到本页，方便你下载。</p>
+    </div>
+</div>
+
+<div class="box">
+    <div class="box-title">独立使用</div>
+    <div class="box-body">
+        <p>安装后可以直接在文件管理器里点开 MP4 视频，或者在 OldBiliRetro 的下载目录里打开。</p>
+        <p>支持本地文件播放；在线链接会在后续版本完善。</p>
+    </div>
+</div>
+
+<div class="box">
+    <div class="box-title">常见问题</div>
+    <div class="box-body">
+        <p><b>为什么不用系统播放器？</b><br />
+            部分老设备的系统播放器缺少解码器，或者不认 MP4 的编码参数；Retro 视频播放器自带备选核心，
+            实在不行还能回退软件解码。</p>
+        <p><b>装不上 / 解析错误？</b><br />
+            确认下载完整，Android 1.6 设备请确认允许“未知来源”安装。</p>
+        <p><b>和 OldBiliRetro 版本不匹配？</b><br />
+            两个应用可以独立升级；协同功能以 OldBiliRetro 的设置项为准。</p>
+    </div>
+</div>
+<?php
+obr_page_bottom();

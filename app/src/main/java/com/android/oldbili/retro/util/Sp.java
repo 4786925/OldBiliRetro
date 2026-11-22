@@ -62,6 +62,8 @@ public class Sp {
     public static final String SET_DANMAKU_ALPHA = "set_danmaku_alpha";
     public static final String SET_DANMAKU_SPEED = "set_danmaku_speed";
 
+    /** 播放器核心：builtin=内置IJK，external=Retro视频播放器 */
+    public static final String SET_PLAYER_CORE = "set_player_core";
     /** 2.3 以下：缓存播放开关（true=先缓存再交给系统播放器，false=IJK 软解） */
     public static final String SET_PLAYBACK_CACHE = "set_playback_cache";
     /** 启动时的缓存询问是否已经处理过 */

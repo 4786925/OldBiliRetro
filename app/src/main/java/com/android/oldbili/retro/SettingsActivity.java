@@ -117,6 +117,38 @@ public class SettingsActivity extends PreferenceActivity {
             }
         }
 
+        // 播放器核心：选外部但没安装 → 提示并打开官网下载页
+        Preference corePref = findPreference(Sp.SET_PLAYER_CORE);
+        if (corePref != null) {
+            corePref.setOnPreferenceChangeListener(
+                    new Preference.OnPreferenceChangeListener() {
+                        @Override
+                        public boolean onPreferenceChange(Preference preference, Object newValue) {
+                            String v = newValue == null ? "" : newValue.toString();
+                            if ("external".equals(v) && !isExternalPlayerInstalled()) {
+                                new AlertDialog.Builder(SettingsActivity.this)
+                                        .setTitle("未安装 Retro 视频播放器")
+                                        .setMessage("还没有安装 Retro 视频播放器，是否打开官网下载页面？")
+                                        .setPositiveButton("去下载", new DialogInterface.OnClickListener() {
+                                            @Override
+                                            public void onClick(DialogInterface dialog, int which) {
+                                                try {
+                                                    startActivity(new Intent(Intent.ACTION_VIEW,
+                                                            android.net.Uri.parse(
+                                                                    "http://136.suzushikaze274.com/retroplayer.php")));
+                                                } catch (Throwable ignored) {
+                                                }
+                                            }
+                                        })
+                                        .setNegativeButton("取消", null)
+                                        .show();
+                                return false;
+                            }
+                            return true;
+                        }
+                    });
+        }
+
         // 下载目录
         findPreference("set_download_dir").setOnPreferenceClickListener(
                 new Preference.OnPreferenceClickListener() {
@@ -685,4 +717,14 @@ public class SettingsActivity extends PreferenceActivity {
                     ? "通知已允许" : "未允许通知，将收不到消息提醒");
         }
     }
+    private boolean isExternalPlayerInstalled() {
+        try {
+            getPackageManager().getPackageInfo(
+                    "com.android.oldbili.retro.externalplayer", 0);
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
 }

@@ -1,0 +1,42 @@
+apply plugin: 'com.android.application'
+
+android {
+    compileSdkVersion 23
+    buildToolsVersion '25.0.3'
+
+    defaultConfig {
+        applicationId "com.android.oldbili.retro.externalplayer"
+        minSdkVersion 3
+        targetSdkVersion 26
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        release {
+            def lp = rootProject.file("local.properties")
+            if (lp.exists()) {
+                def props = new Properties()
+                lp.withInputStream { props.load(it) }
+                if (props.getProperty("KEY_PATH") != null) {
+                    storeFile file(props.getProperty("KEY_PATH"))
+                    storePassword props.getProperty("KEY_PASSWORD")
+                    keyAlias props.getProperty("ALIAS_NAME")
+                    keyPassword props.getProperty("ALIAS_PASSWORD")
+                }
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_7
+        targetCompatibility JavaVersion.VERSION_1_7
+    }
+}

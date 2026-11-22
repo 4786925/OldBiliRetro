@@ -143,4 +143,12 @@
         <item>15</item>
         <item>30</item>
     </string-array>
+    <string-array name="player_core_entries">
+        <item>内置播放器（IJK）</item>
+        <item>Retro 视频播放器</item>
+    </string-array>
+    <string-array name="player_core_values">
+        <item>builtin</item>
+        <item>external</item>
+    </string-array>
 </resources>

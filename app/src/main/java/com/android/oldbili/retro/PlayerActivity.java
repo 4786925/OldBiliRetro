@@ -718,6 +718,21 @@ public class PlayerActivity extends Activity {
 
     private void startPlay(String url) {
         android.util.Log.i("OBRPlayer", "startPlay len=" + (url == null ? 0 : url.length()));
+        if (url != null && !url.startsWith("http")
+                && "external".equals(com.android.oldbili.retro.util.Sp.getString(
+                        com.android.oldbili.retro.util.Sp.SET_PLAYER_CORE, "builtin"))
+                && isExternalPlayerInstalled()) {
+            try {
+                android.content.Intent ext = new android.content.Intent(
+                        "com.android.oldbili.retro.externalplayer.PLAY");
+                ext.setPackage("com.android.oldbili.retro.externalplayer");
+                ext.putExtra("path", url);
+                startActivity(ext);
+                finish();
+                return;
+            } catch (Throwable ignored) {
+            }
+        }
         if (url != null && url.startsWith("http")
                 && com.android.oldbili.retro.util.PlaybackCacheUtil.isAncientDevice()
                 && com.android.oldbili.retro.util.PlaybackCacheUtil.isCacheEnabled()
@@ -2075,6 +2090,16 @@ public class PlayerActivity extends Activity {
         }
         if (mCachePercent != null) {
             mCachePercent.setVisibility(View.GONE);
+        }
+    }
+
+    private boolean isExternalPlayerInstalled() {
+        try {
+            getPackageManager().getPackageInfo(
+                    "com.android.oldbili.retro.externalplayer", 0);
+            return true;
+        } catch (Throwable e) {
+            return false;
         }
     }
 
