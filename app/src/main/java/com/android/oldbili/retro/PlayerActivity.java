@@ -18,7 +18,6 @@ import android.view.OrientationEventListener;
 import android.view.Surface;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
-import android.view.TextureView;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.EditText;
@@ -76,7 +75,6 @@ public class PlayerActivity extends Activity {
     private IjkMediaPlayer mPlayer;
     private FrameLayout mSurfaceContainer;
     private SurfaceView mSurfaceView;
-    private TextureView mTextureView;
     private master.flame.danmaku.controller.IDanmakuView mDanmakuView;
     private SimpleDanmakuView mSimpleDanmaku;
     private boolean mPlaybackStarted;
@@ -127,6 +125,12 @@ public class PlayerActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        mAudioFocusListener = AudioFocusCompat.createListener(new AudioFocusCompat.Callback() {
+            @Override
+            public void onFocusChange(int change) {
+                handleAudioFocus(change);
+            }
+        });
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         // 切清晰度重进：第一时间保持横屏（在界面创建前设置，避免先竖后横"转一下"）
         if (getIntent().getBooleanExtra("landscape", false)) {
@@ -192,83 +196,44 @@ public class PlayerActivity extends Activity {
 
     private void initPlayerSurface() {
         boolean emulatorRender = Sp.getBoolean(Sp.SET_EMULATOR_RENDER, false);
-        // 模拟器兼容渲染：4.0+ 用 TextureView（窗口内合成），弹幕用普通 View；
-        // 2.x 没有 TextureView，只能 SurfaceView + 普通 View。
-        boolean useTexture = (emulatorRender || Sp.getBoolean(Sp.SET_DECODER_DISPLAY, true))
-                && android.os.Build.VERSION.SDK_INT >= 14;
-        if (useTexture) {
-            mTextureView = new TextureView(this);
-            mTextureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
-                @Override
-                public void onSurfaceTextureAvailable(SurfaceTexture surface, int width, int height) {
-                    if (mPlayer != null) {
-                        mPlayer.setSurface(new Surface(surface));
-                    }
+        // 统一使用 SurfaceView：Android 1.6/2.1 没有 TextureView
+        // 统一使用 SurfaceView：Android 1.6/2.1 没有 TextureView，且老设备只支持 SurfaceView
+        mSurfaceView = new SurfaceView(this);
+        mSurfaceView.getHolder().addCallback(new SurfaceHolder.Callback() {
+            @Override
+            public void surfaceCreated(SurfaceHolder holder) {
+                if (mPlayer != null) {
+                    mPlayer.setDisplay(holder);
                 }
-
-                @Override
-                public void onSurfaceTextureSizeChanged(SurfaceTexture surface, int width, int height) {
-                    // 容器尺寸变了重新适配比例
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            adjustSurfaceSize();
-                        }
-                    });
-                }
-
-                @Override
-                public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
-                    return false;
-                }
-
-                @Override
-                public void onSurfaceTextureUpdated(SurfaceTexture surface) {
-                }
-            });
-            mSurfaceContainer.addView(mTextureView, new FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        } else {
-            mSurfaceView = new SurfaceView(this);
-            mSurfaceView.getHolder().addCallback(new SurfaceHolder.Callback() {
-                @Override
-                public void surfaceCreated(SurfaceHolder holder) {
-                    if (mPlayer != null) {
-                        mPlayer.setDisplay(holder);
-                    }
-                }
-
-                @Override
-                public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
-                    // surface 尺寸变化（首播 16:9 初始布局 → 视频比例精确布局）后重新挂显示
-                    if (mPlayer != null) {
-                        mPlayer.setDisplay(holder);
-                    }
-                }
-
-                @Override
-                public void surfaceDestroyed(SurfaceHolder holder) {
-                }
-            });
-            // 首播初始布局：按当前方向给合理初始值，避免首播画面拉伸
-            // （竖屏 16:9 贴顶；横屏先全屏，视频尺寸回调后再按真实比例精确调整）
-            android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-            boolean landscapeNow =
-                    getResources().getConfiguration().orientation
-                            == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-            FrameLayout.LayoutParams lp;
-            if (landscapeNow) {
-                lp = new FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
-                lp.gravity = android.view.Gravity.CENTER;
-            } else {
-                int sw = Math.min(dm.widthPixels, dm.heightPixels);
-                int initialH = sw * 9 / 16;
-                lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, initialH);
-                lp.gravity = android.view.Gravity.TOP;
             }
-            mSurfaceContainer.addView(mSurfaceView, lp);
+
+            @Override
+            public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
+                if (mPlayer != null) {
+                    mPlayer.setDisplay(holder);
+                }
+            }
+
+            @Override
+            public void surfaceDestroyed(SurfaceHolder holder) {
+            }
+        });
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        boolean landscapeNow =
+                getResources().getConfiguration().orientation
+                        == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        FrameLayout.LayoutParams lp;
+        if (landscapeNow) {
+            lp = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+            lp.gravity = android.view.Gravity.CENTER;
+        } else {
+            int sw = Math.min(dm.widthPixels, dm.heightPixels);
+            int initialH = sw * 9 / 16;
+            lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, initialH);
+            lp.gravity = android.view.Gravity.TOP;
         }
+        mSurfaceContainer.addView(mSurfaceView, lp);
 
         // 弹幕层
         if (emulatorRender) {
@@ -484,15 +449,7 @@ public class PlayerActivity extends Activity {
         float displayH = mVideoHeight;
         float viewRatio = cw * 1f / ch;
         float videoRatio = displayW / displayH;
-        if (mTextureView != null) {
-            // TextureView：把视频内容按比例缩放到 View 内（居中，留黑边）
-            android.graphics.Matrix matrix = new android.graphics.Matrix();
-            float scale = videoRatio > viewRatio
-                    ? cw * 1f / displayW
-                    : ch * 1f / displayH;
-            matrix.setScale(displayW * scale / cw, displayH * scale / ch);
-            mTextureView.setTransform(matrix);
-        } else if (mSurfaceView != null) {
+        if (mSurfaceView != null) {
             // 老 Android 的 SurfaceView 在模拟器上会出现 stride 不匹配的黑条/黑块：
             // 把 Surface 缓冲固定成视频原始尺寸，让系统负责缩放到 View 大小。
             try {
@@ -747,9 +704,6 @@ public class PlayerActivity extends Activity {
             mPlayer = null;
         }
         initPlayer();
-        if (mTextureView != null && mTextureView.isAvailable()) {
-            mPlayer.setSurface(new Surface(mTextureView.getSurfaceTexture()));
-        }
         // SurfaceView 路线（老设备）：surface 在播放器创建前就已就绪，必须在这里补挂显示
         if (mSurfaceView != null && mSurfaceView.getHolder().getSurface().isValid()) {
             mPlayer.setDisplay(mSurfaceView.getHolder());
@@ -765,25 +719,22 @@ public class PlayerActivity extends Activity {
 
     private int mAudioCandidateIndex;
     private boolean mAudioReady;
-    private final android.media.AudioManager.OnAudioFocusChangeListener mAudioFocusListener =
-            new android.media.AudioManager.OnAudioFocusChangeListener() {
-                @Override
-                public void onAudioFocusChange(int focusChange) {
-                    // 焦点变化时跟随暂停/恢复音轨
-                    try {
-                        if (mAudioPlayer == null) {
-                            return;
-                        }
-                        if (focusChange == android.media.AudioManager.AUDIOFOCUS_LOSS) {
-                            mAudioPlayer.pause();
-                        } else if (focusChange == android.media.AudioManager.AUDIOFOCUS_GAIN
-                                && mPlayer != null && mPlayer.isPlaying()) {
-                            mAudioPlayer.start();
-                        }
-                    } catch (Exception ignored) {
-                    }
-                }
-            };
+    private Object mAudioFocusListener;
+
+    private void handleAudioFocus(int focusChange) {
+        try {
+            if (mAudioPlayer == null) {
+                return;
+            }
+            if (focusChange == android.media.AudioManager.AUDIOFOCUS_LOSS) {
+                mAudioPlayer.pause();
+            } else if (focusChange == android.media.AudioManager.AUDIOFOCUS_GAIN
+                    && mPlayer != null && mPlayer.isPlaying()) {
+                mAudioPlayer.start();
+            }
+        } catch (Exception ignored) {
+        }
+    }
 
     /** dash 音轨播放器：与视频播放器同步（番剧/视频大会员高清需要） */
     private void startAudioPlayer() {
@@ -827,13 +778,7 @@ public class PlayerActivity extends Activity {
                     android.util.Log.i("Player", "音轨候选[" + index + "] prepared OK");
                     mAudioReady = true;
                     try {
-                        android.media.AudioManager am =
-                                (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-                        if (am != null) {
-                            am.requestAudioFocus(mAudioFocusListener,
-                                    android.media.AudioManager.STREAM_MUSIC,
-                                    android.media.AudioManager.AUDIOFOCUS_GAIN);
-                        }
+                        AudioFocusCompat.request(PlayerActivity.this, mAudioFocusListener);
                     } catch (Exception ignored) {
                     }
                     if (mPlayer != null && mPrepared) {
@@ -890,7 +835,7 @@ public class PlayerActivity extends Activity {
                 android.media.AudioManager am =
                         (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
                 if (am != null) {
-                    am.abandonAudioFocus(mAudioFocusListener);
+                    AudioFocusCompat.abandon(PlayerActivity.this, mAudioFocusListener);
                 }
             } catch (Exception ignored) {
             }
