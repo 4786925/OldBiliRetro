@@ -16,6 +16,7 @@ import com.android.oldbili.retro.util.ClipboardCompat;
 import com.android.oldbili.retro.util.Sp;
 import com.android.oldbili.retro.util.CrashHandler;
 import com.android.oldbili.retro.util.DeviceInfoUtil;
+import com.android.oldbili.retro.util.PlaybackCacheUtil;
 
 import java.io.File;
 
@@ -75,6 +76,46 @@ public class SettingsActivity extends PreferenceActivity {
                         return true;
                     }
                 });
+
+        // 2.3 以下：缓存播放开关（2.3+ 点击只提示）
+        Preference cachePref = findPreference(Sp.SET_PLAYBACK_CACHE);
+        if (cachePref != null) {
+            if (Build.VERSION.SDK_INT >= 9) {
+                cachePref.setSummary("此设置专为安卓 2.3 以下准备");
+                cachePref.setOnPreferenceClickListener(
+                        new Preference.OnPreferenceClickListener() {
+                            @Override
+                            public boolean onPreferenceClick(Preference preference) {
+                                new AlertDialog.Builder(SettingsActivity.this)
+                                        .setTitle("缓存播放")
+                                        .setMessage("此设置专为安卓2.3以下准备")
+                                        .setPositiveButton("知道了", null)
+                                        .show();
+                                return true;
+                            }
+                        });
+            } else {
+                cachePref.setOnPreferenceChangeListener(
+                        new Preference.OnPreferenceChangeListener() {
+                            @Override
+                            public boolean onPreferenceChange(Preference preference, Object newValue) {
+                                boolean enable = Boolean.TRUE.equals(newValue);
+                                if (enable && !PlaybackCacheUtil.hasSdCard()) {
+                                    new AlertDialog.Builder(SettingsActivity.this)
+                                            .setTitle("没有 SD 卡")
+                                            .setMessage("您还没有插入SD卡，IJK软解已启用，帧数极低请做好心理准备。")
+                                            .setPositiveButton("知道了", null)
+                                            .show();
+                                    return false;
+                                }
+                                if (enable) {
+                                    PlaybackCacheUtil.cleanup(SettingsActivity.this);
+                                }
+                                return true;
+                            }
+                        });
+            }
+        }
 
         // 下载目录
         findPreference("set_download_dir").setOnPreferenceClickListener(

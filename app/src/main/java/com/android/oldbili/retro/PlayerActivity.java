@@ -496,6 +496,7 @@ public class PlayerActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT < 9) {
             // 2.1/2.2：CPU 弱，开启非标准优化（跳过去块/IDCT 等），优先保证帧率
             player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "fast", 1);
+            player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "framedrop", 0);
         }
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-auto-rotate", 1);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-handle-resolution-change", 1);

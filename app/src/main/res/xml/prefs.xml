@@ -139,6 +139,11 @@
             android:key="set_danmaku_default"
             android:title="默认开启弹幕"
             android:defaultValue="true" />
+        <CheckBoxPreference
+            android:key="set_playback_cache"
+            android:title="缓存播放（安卓 2.3 以下）"
+            android:summary="先缓存到 SD 卡，再交给系统播放器硬件解码；关闭则用 IJK 软解"
+            android:defaultValue="false" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="下载设置">

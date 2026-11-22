@@ -1,5 +1,7 @@
 package com.android.oldbili.retro;
 
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -7,6 +9,9 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
+
+import com.android.oldbili.retro.util.PlaybackCacheUtil;
+import com.android.oldbili.retro.util.Sp;
 
 /**
  * 主界面：底部 首页/动态/消息/我的 四个页签。
@@ -36,6 +41,7 @@ public class MainActivity extends BaseActivity {
         setupNotify();
         setShowBack(false);
         setContentView(R.layout.activity_main);
+        maybeAskPlaybackCache();
 
         mContent = (FrameLayout) findViewById(R.id.content);
         mHomePage = new HomePage(this);
@@ -269,4 +275,51 @@ public class MainActivity extends BaseActivity {
         } catch (Throwable ignored) {
         }
     }
+    /** 2.3 以下首次启动询问是否开启缓存播放 */
+    private void maybeAskPlaybackCache() {
+        if (!PlaybackCacheUtil.isAncientDevice()) {
+            return;
+        }
+        if (Sp.getBoolean(Sp.CACHE_PROMPT_DONE, false)) {
+            if (PlaybackCacheUtil.isCacheEnabled()) {
+                PlaybackCacheUtil.cleanup(this);
+            }
+            return;
+        }
+        android.util.Log.i("OBRCache", "ask dialog, sd=" + PlaybackCacheUtil.hasSdCard());
+        new AlertDialog.Builder(this)
+                .setTitle("缓存播放")
+                .setMessage("您是否要打开缓存选项？将会占用至高 300MB 的 SD 卡空间。")
+                .setPositiveButton("是", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        Sp.putBoolean(Sp.CACHE_PROMPT_DONE, true);
+                        if (!PlaybackCacheUtil.hasSdCard()) {
+                            PlaybackCacheUtil.setCacheEnabled(false);
+                            showNoSdCardDialog();
+                            return;
+                        }
+                        PlaybackCacheUtil.setCacheEnabled(true);
+                        PlaybackCacheUtil.cleanup(MainActivity.this);
+                    }
+                })
+                .setNegativeButton("否", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        Sp.putBoolean(Sp.CACHE_PROMPT_DONE, true);
+                        PlaybackCacheUtil.setCacheEnabled(false);
+                    }
+                })
+                .show();
+    }
+
+    private void showNoSdCardDialog() {
+        android.util.Log.i("OBRCache", "no sd dialog");
+        new AlertDialog.Builder(this)
+                .setTitle("没有 SD 卡")
+                .setMessage("您还没有插入SD卡，IJK软解已启用，帧数极低请做好心理准备。")
+                .setPositiveButton("知道了", null)
+                .show();
+    }
+
 }

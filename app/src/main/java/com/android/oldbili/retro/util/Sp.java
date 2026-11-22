@@ -62,6 +62,11 @@ public class Sp {
     public static final String SET_DANMAKU_ALPHA = "set_danmaku_alpha";
     public static final String SET_DANMAKU_SPEED = "set_danmaku_speed";
 
+    /** 2.3 以下：缓存播放开关（true=先缓存再交给系统播放器，false=IJK 软解） */
+    public static final String SET_PLAYBACK_CACHE = "set_playback_cache";
+    /** 启动时的缓存询问是否已经处理过 */
+    public static final String CACHE_PROMPT_DONE = "cache_prompt_done";
+
     public static final String SET_DEFAULT_QUALITY = "set_default_quality";
     /** 播放流格式：dash（全清晰度，默认）/ mp4（单流最稳） */
     public static final String SET_STREAM_FORMAT = "set_stream_format";
