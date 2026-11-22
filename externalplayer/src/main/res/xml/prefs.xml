@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ListPreference
+        android:key="ext_quality"
+        android:title="画质 / 流畅度"
+        android:summary="流畅：360×202；平衡：480×270；画质：640×360"
+        android:entries="@array/ext_quality_entries"
+        android:entryValues="@array/ext_quality_values"
+        android:defaultValue="480" />
+
+    <CheckBoxPreference
+        android:key="ext_gpu"
+        android:title="GPU 渲染（实验）"
+        android:summary="尝试用 GPU 缩放画面；2.x 老设备收益有限，失败会自动回退软件渲染"
+        android:defaultValue="false" />
+
+    <Preference
+        android:key="ext_about"
+        android:title="说明"
+        android:summary="设置会立即生效，下次打开视频时按新档位输出" />
+
+</PreferenceScreen>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="ext_quality_entries">
+        <item>流畅（360×202）</item>
+        <item>平衡（480×270）</item>
+        <item>画质（640×360）</item>
+    </string-array>
+    <string-array name="ext_quality_values">
+        <item>360</item>
+        <item>480</item>
+        <item>640</item>
+    </string-array>
+</resources>

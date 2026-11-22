@@ -75,6 +75,16 @@ public class MainActivity extends Activity {
                 togglePlay();
             }
         });
+        findViewById(R.id.btn_settings).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    startActivity(new android.content.Intent(
+                            MainActivity.this, SettingsActivity.class));
+                } catch (Throwable ignored) {
+                }
+            }
+        });
         findViewById(R.id.btn_close).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -151,6 +161,7 @@ public class MainActivity extends Activity {
                 public void onPrepared(tv.danmaku.ijk.media.player.IMediaPlayer mp) {
                     mPrepared = true;
                     mStatus.setText("");
+                    applyRenderWidth();
                     attachSurface();
                     if (mStartSeekMs > 0) {
                         mp.seekTo((int) mStartSeekMs);
@@ -189,6 +200,26 @@ public class MainActivity extends Activity {
         }
     }
 
+    private int qualityWidth() {
+        try {
+            String v = getSharedPreferences(getPackageName() + "_preferences", 0)
+                    .getString("ext_quality", "480");
+            int q = Integer.parseInt(v);
+            if (q >= 240 && q <= 1280) {
+                return q;
+            }
+        } catch (Throwable ignored) {
+        }
+        return 480;
+    }
+
+    private void applyRenderWidth() {
+        try {
+            com.android.oldbili.retro.util.CanvasRenderer.setRenderWidth(qualityWidth());
+        } catch (Throwable ignored) {
+        }
+    }
+
     private void fixSurfaceSize(int w, int h) {
         if (w <= 0 || h <= 0) {
             return;
@@ -197,9 +228,10 @@ public class MainActivity extends Activity {
             int fixedW = w;
             int fixedH = h;
             // 2.x 渲染走 Canvas，缩小 Surface 缓冲后可 1:1 绘制，避免每帧缩放
-            if (android.os.Build.VERSION.SDK_INT < 9 && fixedW > 480) {
-                fixedW = 480;
-                fixedH = Math.max(1, h * 480 / w);
+            int maxW = qualityWidth();
+            if (android.os.Build.VERSION.SDK_INT < 9 && fixedW > maxW) {
+                fixedW = maxW;
+                fixedH = Math.max(1, h * maxW / w);
             }
             mSurface.getHolder().setFixedSize(fixedW, fixedH);
         } catch (Throwable ignored) {

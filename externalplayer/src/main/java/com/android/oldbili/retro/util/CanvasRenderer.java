@@ -31,6 +31,9 @@ public class CanvasRenderer {
         PAINT.setFilterBitmap(false);
     }
 
+    /** 设置 shim 的输出宽度（画质档位），由 native 实现 */
+    public static native void setRenderWidth(int width);
+
     public static void draw(Surface surface, int[] pixels, int width, int height) {
         if (surface == null || pixels == null || width <= 0 || height <= 0) {
             return;
