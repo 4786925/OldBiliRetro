@@ -502,18 +502,17 @@ public class PlayerActivity extends Activity {
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec", hwDecode ? 1 : 0);
         // 2.3 以下没有 libOpenSLES，固定走 AudioTrack
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "opensles", 0);
-        if (android.os.Build.VERSION.SDK_INT < 9) {
-            // 2.1/2.2：CPU 弱，开启非标准优化（跳过去块/IDCT 等），优先保证帧率
-            player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "fast", 1);
-            player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "framedrop", 0);
-        }
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-auto-rotate", 1);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-handle-resolution-change", 1);
+        // 2.x 上不主动丢帧，让软件解码按自己的能力出帧；2.3+ 保持原设置
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "framedrop",
-                Sp.getBoolean(Sp.SET_DECODER_FRAMEDROP, true) ? 4 : -1);
+                android.os.Build.VERSION.SDK_INT < 9 ? -1
+                        : (Sp.getBoolean(Sp.SET_DECODER_FRAMEDROP, true) ? 4 : -1));
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "start-on-prepared", 1);
         // 变速需要 SoundTouch，否则部分设备 setSpeed 静默无效
-        player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "soundtouch", 1);
+        // SoundTouch 变速处理很吃 CPU，2.x 老设备关闭（牺牲变速）
+        player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "soundtouch",
+                android.os.Build.VERSION.SDK_INT < 9 ? 0 : 1);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "http-detect-range-support", 1);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "timeout", 15 * 1000 * 1000);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "reconnect", 1);
