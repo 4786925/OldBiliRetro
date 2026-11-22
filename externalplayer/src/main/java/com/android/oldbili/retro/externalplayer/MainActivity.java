@@ -135,13 +135,17 @@ public class MainActivity extends Activity {
         try {
             mUsingIjk = true;
             mIjk = new IjkMediaPlayer();
-            mIjk.setDataSource(mSource);
+            mIjk.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "opensles", 0);
+            mIjk.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "timeout", 15 * 1000 * 1000);
+            mIjk.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "reconnect", 1);
             if (mSource.startsWith("http")) {
                 String headers = getIntent() == null ? null : getIntent().getStringExtra("headers");
                 if (headers != null && headers.length() > 0) {
+                    // headers 必须在 setDataSource 之前设置
                     mIjk.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "headers", headers);
                 }
             }
+            mIjk.setDataSource(mSource);
             mIjk.setOnPreparedListener(new tv.danmaku.ijk.media.player.IMediaPlayer.OnPreparedListener() {
                 @Override
                 public void onPrepared(tv.danmaku.ijk.media.player.IMediaPlayer mp) {

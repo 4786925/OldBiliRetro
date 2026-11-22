@@ -155,6 +155,10 @@ public class PlayerActivity extends Activity {
         mEpId = getIntent().getLongExtra("ep_id", 0);
         mQualityOverride = getIntent().getIntExtra("quality_override", 0);
         mStartSeekMs = getIntent().getLongExtra("seek_ms", 0);
+        if (getIntent() != null && getIntent().getBooleanExtra("force_external", false)) {
+            com.android.oldbili.retro.util.Sp.putString(
+                    com.android.oldbili.retro.util.Sp.SET_PLAYER_CORE, "external");
+        }
         if (getIntent() != null && getIntent().getBooleanExtra("force_cache", false)) {
             com.android.oldbili.retro.util.PlaybackCacheUtil.setCacheEnabled(true);
         }
@@ -717,7 +721,7 @@ public class PlayerActivity extends Activity {
 
     private void startPlay(String url) {
         android.util.Log.i("OBRPlayer", "startPlay len=" + (url == null ? 0 : url.length()));
-        if (url != null && !url.startsWith("http")
+        if (url != null
                 && "external".equals(com.android.oldbili.retro.util.Sp.getString(
                         com.android.oldbili.retro.util.Sp.SET_PLAYER_CORE, "builtin"))
                 && isExternalPlayerInstalled()) {
@@ -725,7 +729,13 @@ public class PlayerActivity extends Activity {
                 android.content.Intent ext = new android.content.Intent(
                         "com.android.oldbili.retro.externalplayer.PLAY");
                 ext.setPackage("com.android.oldbili.retro.externalplayer");
-                ext.putExtra("path", url);
+                if (url.startsWith("http")) {
+                    ext.putExtra("url", url);
+                    ext.putExtra("headers", buildCdnHeaders());
+                } else {
+                    ext.putExtra("path", url);
+                }
+                ext.putExtra("seek_ms", mStartSeekMs);
                 startActivity(ext);
                 finish();
                 return;
@@ -2114,6 +2124,18 @@ public class PlayerActivity extends Activity {
         } catch (Throwable e) {
             return false;
         }
+    }
+
+    private String buildCdnHeaders() {
+        StringBuilder header = new StringBuilder();
+        header.append("User-Agent: ").append(com.android.oldbili.retro.net.HttpUtil.USER_AGENT)
+                .append("\r\n");
+        header.append("Referer: https://www.bilibili.com/\r\n");
+        String cookie = com.android.oldbili.retro.net.HttpUtil.cdnCookie();
+        if (cookie != null && cookie.length() > 0) {
+            header.append("Cookie: ").append(cookie).append("\r\n");
+        }
+        return header.toString();
     }
 
 }
