@@ -53,11 +53,6 @@ public class MainActivity extends Activity {
         mBtnPlay = (TextView) findViewById(R.id.btn_play);
         mTime = (TextView) findViewById(R.id.time);
 
-        try {
-            mSurface.getHolder().setType(SurfaceHolder.SURFACE_TYPE_PUSH_BUFFERS);
-        } catch (Throwable ignored) {
-        }
-
         mSurface.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override
             public void surfaceCreated(SurfaceHolder holder) {

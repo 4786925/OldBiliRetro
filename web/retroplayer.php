@@ -21,9 +21,10 @@ obr_page_top('独立播放器下载', 'retroplayer');
         <div class="version-item">
             <span class="v-name">Retro 视频播放器 1.0</span>
             <div class="v-body">
-                首个版本，包含系统 MediaPlayer 与软件解码备选核心。<br />
-                <a class="btn" href="player_dl.php">下载安装包</a>
-                <span class="small">（如果显示“正在构建中”，说明安装包还没上传，请稍后再来）</span>
+                首个版本，内置 IJK/FFmpeg 软解核心（支持 H.264 High profile），失败回退系统播放器。<br />
+                <a class="btn" href="player_dl.php?f=full">下载全架构版（14.6 MB）</a>
+                <a class="btn btn-gray" href="player_dl.php?f=lite">下载 V7 精简版（2.6 MB）</a>
+                <p class="small">点击后需要等待 15 秒，和主程序下载一致；精简版只含 armeabi-v7a，适合老设备省空间。</p>
             </div>
         </div>
     </div>

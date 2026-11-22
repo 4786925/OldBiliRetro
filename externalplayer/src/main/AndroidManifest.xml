@@ -8,6 +8,7 @@
 
     <application
         android:label="Retro 视频播放器"
+        android:icon="@drawable/ic_launcher"
         android:allowBackup="false">
 
         <activity
