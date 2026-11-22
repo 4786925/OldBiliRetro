@@ -95,6 +95,10 @@ public class PlayerActivity extends Activity {
     private SeekBar mProgress;
     private TextView mBtnQuality;
     private TextView mLoadingText;
+    private android.widget.ProgressBar mCacheProgress;
+    private TextView mCachePercent;
+    private boolean mCacheDownloading;
+    private boolean mCacheSkipDownload;
     private TextView mErrorText;
     private View mLoadingLayout;
     private Handler mHandler = new Handler();
@@ -151,6 +155,9 @@ public class PlayerActivity extends Activity {
         mEpId = getIntent().getLongExtra("ep_id", 0);
         mQualityOverride = getIntent().getIntExtra("quality_override", 0);
         mStartSeekMs = getIntent().getLongExtra("seek_ms", 0);
+        if (getIntent() != null && getIntent().getBooleanExtra("force_cache", false)) {
+            com.android.oldbili.retro.util.PlaybackCacheUtil.setCacheEnabled(true);
+        }
 
         mSurfaceContainer = (FrameLayout) findViewById(R.id.surface_container);
         mController = findViewById(R.id.controller);
@@ -161,6 +168,8 @@ public class PlayerActivity extends Activity {
         mLoadingText = (TextView) findViewById(R.id.loading_text);
         mErrorText = (TextView) findViewById(R.id.error_text);
         mLoadingLayout = findViewById(R.id.loading_layout);
+        mCacheProgress = (android.widget.ProgressBar) findViewById(R.id.cache_progress);
+        mCachePercent = (TextView) findViewById(R.id.cache_percent);
 
         mDanmakuEnabled = Sp.getBoolean(Sp.SET_DANMAKU_DEFAULT, true);
         mHardwareDecode = Sp.getBoolean(Sp.SET_DECODER_MODE, true);
@@ -709,6 +718,14 @@ public class PlayerActivity extends Activity {
 
     private void startPlay(String url) {
         android.util.Log.i("OBRPlayer", "startPlay len=" + (url == null ? 0 : url.length()));
+        if (url != null && url.startsWith("http")
+                && com.android.oldbili.retro.util.PlaybackCacheUtil.isAncientDevice()
+                && com.android.oldbili.retro.util.PlaybackCacheUtil.isCacheEnabled()
+                && com.android.oldbili.retro.util.PlaybackCacheUtil.hasSdCard()
+                && !mCacheSkipDownload && !mCacheDownloading) {
+            startCacheDownload(url);
+            return;
+        }
         mPlaybackStarted = false;
         mPrepared = false;
         // 已移除本地代理转发：直接用 IJK 播放候选地址
@@ -1992,4 +2009,73 @@ public class PlayerActivity extends Activity {
                 return false;
         }
     }
+    private void startCacheDownload(final String url) {
+        mCacheDownloading = true;
+        showCacheProgress(0);
+        android.util.Log.i("OBRCache", "download begin");
+        com.android.oldbili.retro.util.PlaybackCache.start(this, url,
+                com.android.oldbili.retro.util.PlaybackCacheUtil.SESSION_MAX_BYTES,
+                new com.android.oldbili.retro.util.PlaybackCache.Listener() {
+                    @Override
+                    public void onProgress(final int percent, long downloaded, long total) {
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                showCacheProgress(percent);
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onFinished(final java.io.File file) {
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                mCacheDownloading = false;
+                                hideCacheProgress();
+                                android.util.Log.i("OBRCache", "download done " + file.getAbsolutePath());
+                                if (mLoadingLayout != null) {
+                                    mLoadingLayout.setVisibility(View.GONE);
+                                }
+                                startPlay(file.getAbsolutePath());
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onFailed(final Throwable error) {
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                mCacheDownloading = false;
+                                mCacheSkipDownload = true;
+                                hideCacheProgress();
+                                android.util.Log.w("OBRCache", "download failed: " + error);
+                                startPlay(url);
+                            }
+                        });
+                    }
+                });
+    }
+
+    private void showCacheProgress(int percent) {
+        if (mCacheProgress != null) {
+            mCacheProgress.setVisibility(View.VISIBLE);
+            mCacheProgress.setProgress(Math.max(0, Math.min(100, percent)));
+        }
+        if (mCachePercent != null) {
+            mCachePercent.setVisibility(View.VISIBLE);
+            mCachePercent.setText(Math.max(0, Math.min(100, percent)) + "%");
+        }
+    }
+
+    private void hideCacheProgress() {
+        if (mCacheProgress != null) {
+            mCacheProgress.setVisibility(View.GONE);
+        }
+        if (mCachePercent != null) {
+            mCachePercent.setVisibility(View.GONE);
+        }
+    }
+
 }

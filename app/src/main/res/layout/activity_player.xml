@@ -205,6 +205,28 @@
                 style="@style/PlayerMenuItem"
                 android:src="@drawable/ic_fav" />
 
+            <!-- 2.3 以下缓存播放进度：分P按钮右边的小进度条 + 百分比 -->
+            <ProgressBar
+                android:id="@+id/cache_progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="52dp"
+                android:layout_height="6dp"
+                android:layout_marginLeft="6dp"
+                android:max="100"
+                android:progress="0"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/cache_percent"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="4dp"
+                android:gravity="center_vertical"
+                android:text="0%"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp"
+                android:visibility="gone" />
+
             <ImageButton
                 android:id="@+id/btn_rotate"
                 style="@style/PlayerMenuItem"
