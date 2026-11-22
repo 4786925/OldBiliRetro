@@ -202,6 +202,7 @@ public class PlayerActivity extends Activity {
         mSurfaceView.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override
             public void surfaceCreated(SurfaceHolder holder) {
+                android.util.Log.i("OBRPlayer", "surfaceCreated player=" + (mPlayer != null));
                 if (mPlayer != null) {
                     mPlayer.setDisplay(holder);
                 }
@@ -209,6 +210,8 @@ public class PlayerActivity extends Activity {
 
             @Override
             public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
+                android.util.Log.i("OBRPlayer", "surfaceChanged " + width + "x" + height
+                        + " player=" + (mPlayer != null));
                 if (mPlayer != null) {
                     mPlayer.setDisplay(holder);
                 }
@@ -690,6 +693,7 @@ public class PlayerActivity extends Activity {
     private String mAudioUrl = "";
 
     private void startPlay(String url) {
+        android.util.Log.i("OBRPlayer", "startPlay len=" + (url == null ? 0 : url.length()));
         mPlaybackStarted = false;
         mPrepared = false;
         // 已移除本地代理转发：直接用 IJK 播放候选地址
@@ -705,8 +709,15 @@ public class PlayerActivity extends Activity {
         }
         initPlayer();
         // SurfaceView 路线（老设备）：surface 在播放器创建前就已就绪，必须在这里补挂显示
-        if (mSurfaceView != null && mSurfaceView.getHolder().getSurface().isValid()) {
-            mPlayer.setDisplay(mSurfaceView.getHolder());
+        if (mSurfaceView != null) {
+            try {
+                android.util.Log.i("OBRPlayer", "setDisplay valid="
+                        + mSurfaceView.getHolder().getSurface().isValid()
+                        + " w=" + mSurfaceView.getWidth() + " h=" + mSurfaceView.getHeight());
+                mPlayer.setDisplay(mSurfaceView.getHolder());
+            } catch (Throwable e) {
+                android.util.Log.e("OBRPlayer", "setDisplay failed: " + e, e);
+            }
         }
         try {
             mPlayer.setDataSource(url);
