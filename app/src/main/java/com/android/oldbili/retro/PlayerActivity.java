@@ -475,7 +475,7 @@ public class PlayerActivity extends Activity {
                 int fixedW = mVideoWidth;
                 int fixedH = mVideoHeight;
                 // 2.x：Canvas 输出很慢，缩小 Surface 缓冲，让合成器放大，减少 CPU 拷贝
-                if (android.os.Build.VERSION.SDK_INT < 9 && fixedW > 480) {
+                if (android.os.Build.VERSION.SDK_INT < 11 && fixedW > 480) {
                     fixedW = 480;
                     fixedH = Math.max(1, mVideoHeight * 480 / mVideoWidth);
                 }

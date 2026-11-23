@@ -236,7 +236,7 @@ public class MainActivity extends Activity {
             int fixedH = h;
             // 2.x 渲染走 Canvas，缩小 Surface 缓冲后可 1:1 绘制，避免每帧缩放
             int maxW = qualityWidth();
-            if (android.os.Build.VERSION.SDK_INT < 9 && fixedW > maxW) {
+            if (android.os.Build.VERSION.SDK_INT < 11 && fixedW > maxW) {
                 fixedW = maxW;
                 fixedH = Math.max(1, h * maxW / w);
             }
