@@ -38,3 +38,6 @@ build-tools/acme_account.pem
 .dsh/
 obr_data/
 obr_files/
+
+# 本地备份（服务器历史 APK）
+backup/
