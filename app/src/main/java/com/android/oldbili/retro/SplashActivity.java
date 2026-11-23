@@ -29,6 +29,22 @@ public class SplashActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setShowBack(false);
+        if (getPackageName().endsWith(".legacy")
+                && android.os.Build.VERSION.SDK_INT >= 9) {
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("不支持的版本")
+                    .setMessage("legacy版本不支持安卓2.3及以上使用")
+                    .setCancelable(false)
+                    .setPositiveButton("知道了",
+                            new android.content.DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(android.content.DialogInterface d, int w) {
+                                    finish();
+                                }
+                            })
+                    .show();
+            return;
+        }
         // 老机版本策略（按安卓版本）：清晰度默认档/少图/低端渲染
         com.android.oldbili.retro.util.DeviceCompat.init(this);
         com.android.oldbili.retro.util.DeviceInfoUtil.init(this);

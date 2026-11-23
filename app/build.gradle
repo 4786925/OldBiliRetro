@@ -24,8 +24,28 @@ android {
 
     sourceSets {
         main {
-            jniLibs.srcDirs = ['src/main/jniLibs']
             assets.srcDirs = ['src/main/assets']
+        }
+        modern {
+            jniLibs.srcDirs = ['src/modern/jniLibs']
+        }
+        legacy {
+            jniLibs.srcDirs = ['src/legacy/jniLibs']
+        }
+    }
+
+    flavorDimensions "sdk"
+
+    productFlavors {
+        modern {
+            dimension "sdk"
+            minSdkVersion 9
+        }
+        legacy {
+            dimension "sdk"
+            minSdkVersion 3
+            applicationIdSuffix ".legacy"
+            versionNameSuffix " legacy"
         }
     }
 

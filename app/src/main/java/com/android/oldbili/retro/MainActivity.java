@@ -38,6 +38,21 @@ public class MainActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (getPackageName().endsWith(".legacy")
+                && android.os.Build.VERSION.SDK_INT >= 9) {
+            new AlertDialog.Builder(this)
+                    .setTitle("不支持的版本")
+                    .setMessage("legacy版本不支持安卓2.3及以上使用")
+                    .setCancelable(false)
+                    .setPositiveButton("知道了", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog, int which) {
+                            finish();
+                        }
+                    })
+                    .show();
+            return;
+        }
         setupNotify();
         setShowBack(false);
         setContentView(R.layout.activity_main);
