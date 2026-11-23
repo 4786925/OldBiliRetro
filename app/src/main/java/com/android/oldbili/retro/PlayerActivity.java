@@ -746,7 +746,8 @@ public class PlayerActivity extends Activity {
                 && com.android.oldbili.retro.util.PlaybackCacheUtil.isAncientDevice()
                 && com.android.oldbili.retro.util.PlaybackCacheUtil.isCacheEnabled()
                 && com.android.oldbili.retro.util.PlaybackCacheUtil.hasSdCard()
-                && !mCacheSkipDownload && !mCacheDownloading) {
+                && !mCacheSkipDownload && !mCacheDownloading
+                && !getPackageName().endsWith(".legacy")) {
             startCacheDownload(url);
             return;
         }

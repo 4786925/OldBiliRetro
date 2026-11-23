@@ -292,7 +292,8 @@ public class MainActivity extends BaseActivity {
     }
     /** 2.3 以下首次启动询问是否开启缓存播放 */
     private void maybeAskPlaybackCache() {
-        if (!PlaybackCacheUtil.isAncientDevice()) {
+        if (!PlaybackCacheUtil.isAncientDevice()
+                || getPackageName().endsWith(".legacy")) {
             return;
         }
         if (Sp.getBoolean(Sp.CACHE_PROMPT_DONE, false)) {
