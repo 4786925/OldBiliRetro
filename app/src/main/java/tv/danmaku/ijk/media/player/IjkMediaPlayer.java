@@ -181,6 +181,10 @@ public final class IjkMediaPlayer extends AbstractMediaPlayer {
 
     private static volatile boolean mIsLibLoaded = false;
     public static void loadLibrariesOnce(IjkLibLoader libLoader) {
+        if (android.os.Build.VERSION.SDK_INT < 9 && com.android.oldbili.retro.player.LegacyIjkLoader.load(com.android.oldbili.retro.OldBiliApp.getContext())) {
+            mIsLibLoaded = true;
+            return;
+        }
         synchronized (IjkMediaPlayer.class) {
             if (!mIsLibLoaded) {
                 if (libLoader == null)

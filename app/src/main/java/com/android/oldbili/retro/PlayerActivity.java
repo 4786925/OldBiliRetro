@@ -129,12 +129,14 @@ public class PlayerActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        mAudioFocusListener = AudioFocusCompat.createListener(new AudioFocusCompat.Callback() {
+        if (android.os.Build.VERSION.SDK_INT >= 8) {
+            mAudioFocusListener = AudioFocusCompat.createListener(new AudioFocusCompat.Callback() {
             @Override
-            public void onFocusChange(int change) {
-                handleAudioFocus(change);
-            }
-        });
+                public void onFocusChange(int change) {
+                    handleAudioFocus(change);
+                }
+            });
+        }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         // 切清晰度重进：第一时间保持横屏（在界面创建前设置，避免先竖后横"转一下"）
         if (getIntent().getBooleanExtra("landscape", false)) {
@@ -846,7 +848,9 @@ public class PlayerActivity extends Activity {
                     android.util.Log.i("Player", "音轨候选[" + index + "] prepared OK");
                     mAudioReady = true;
                     try {
+                        if (android.os.Build.VERSION.SDK_INT >= 8) {
                         AudioFocusCompat.request(PlayerActivity.this, mAudioFocusListener);
+                    }
                     } catch (Exception ignored) {
                     }
                     if (mPlayer != null && mPrepared) {
@@ -903,7 +907,9 @@ public class PlayerActivity extends Activity {
                 android.media.AudioManager am =
                         (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
                 if (am != null) {
+                    if (android.os.Build.VERSION.SDK_INT >= 8) {
                     AudioFocusCompat.abandon(PlayerActivity.this, mAudioFocusListener);
+                }
                 }
             } catch (Exception ignored) {
             }
@@ -1979,7 +1985,7 @@ public class PlayerActivity extends Activity {
             mHandler.postDelayed(mClearExitFlagRunnable, 2000);
             return;
         }
-        super.onBackPressed();
+        finish();
     }
 
     private void toast(String text) {

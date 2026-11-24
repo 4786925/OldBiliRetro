@@ -17,6 +17,16 @@ import com.android.oldbili.retro.util.Sp;
  */
 public class OldBiliApp extends Application {
 
+    private static OldBiliApp sInstance;
+
+    public static android.content.Context getContext() {
+        return sInstance;
+    }
+
+    public static OldBiliApp get() {
+        return sInstance;
+    }
+
     @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(new ScaleContext(base));
@@ -33,6 +43,7 @@ public class OldBiliApp extends Application {
             } catch (Throwable ignored) {
             }
         }
+        sInstance = this;
         Sp.init(this);
         try {
             if (getPackageName().endsWith(".legacy")
