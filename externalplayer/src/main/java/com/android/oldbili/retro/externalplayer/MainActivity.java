@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
     private TextView mStatus;
     private ImageButton mBtnPlay;
     private LiteDanmakuView mDanmaku;
+    private android.view.GestureDetector mGesture;
     private android.view.View mBufferLayout;
     private boolean mPrebuffer;
     private String mSyncPolicy = "audio";
@@ -86,8 +87,12 @@ public class MainActivity extends Activity {
             if (xml != null && xml.length() > 0) {
                 mDanmaku.setItems(LiteDanmakuView.parseXml(xml));
             }
-            mDanmaku.setEnabled(getIntent() == null
-                    || getIntent().getBooleanExtra("danmaku_enabled", true));
+            android.content.SharedPreferences sp = getSharedPreferences(
+                    getPackageName() + "_preferences", 0);
+            mDanmaku.setTextSize(sp.getInt("ext_dm_size", 20));
+            mDanmaku.setAlpha(sp.getInt("ext_dm_alpha", 100) / 100f);
+            mDanmaku.setSpeed(sp.getInt("ext_dm_speed", 100) / 100f);
+            mDanmaku.setEnabled(sp.getBoolean("ext_dm_show", true));
         } catch (Throwable ignored) {
         }
         mBufferLayout = findViewById(R.id.buffer_layout);
@@ -151,7 +156,6 @@ public class MainActivity extends Activity {
         findViewById(R.id.btn_follow).setOnClickListener(loginTip);
         findViewById(R.id.btn_parts).setOnClickListener(loginTip);
         findViewById(R.id.btn_send_danmaku).setOnClickListener(loginTip);
-        findViewById(R.id.btn_dm_settings).setOnClickListener(loginTip);
         findViewById(R.id.btn_danmaku).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -160,6 +164,12 @@ public class MainActivity extends Activity {
                     mDanmaku.setEnabled(en);
                     toast(en ? "弹幕开" : "弹幕关");
                 }
+            }
+        });
+        findViewById(R.id.btn_dm_settings).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showDanmakuSettings();
             }
         });
         findViewById(R.id.btn_quality).setOnClickListener(new View.OnClickListener() {
@@ -207,26 +217,26 @@ public class MainActivity extends Activity {
                 }
             }
         });
-        mSurface.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                long now = System.currentTimeMillis();
-                if (now - mLastTapMs < 350) {
-                    togglePlay();
-                    mLastTapMs = 0;
-                } else {
-                    mLastTapMs = now;
-                    showControls(!mControlsVisible);
-                }
-            }
-        });
-        mController.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showControls(!mControlsVisible);
-            }
-        });
+        mGesture = new android.view.GestureDetector(this,
+                new android.view.GestureDetector.SimpleOnGestureListener() {
+                    @Override
+                    public boolean onSingleTapConfirmed(android.view.MotionEvent e) {
+                        showControls(!mControlsVisible);
+                        return true;
+                    }
 
+                    @Override
+                    public boolean onDoubleTap(android.view.MotionEvent e) {
+                        togglePlay();
+                        return true;
+                    }
+                });
+        mController.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, android.view.MotionEvent event) {
+                return mGesture.onTouchEvent(event);
+            }
+        });
         mSource = resolveSource();
         if (mSource == null || mSource.length() == 0) {
             mStatus.setText("没有要播放的视频\n\n可以在文件管理器里选择视频，或用 OldBiliRetro 打开");
@@ -630,6 +640,94 @@ public class MainActivity extends Activity {
             android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_SHORT).show();
         } catch (Throwable ignored) {
         }
+    }
+
+    private void showDanmakuSettings() {
+        if (mDanmaku == null) {
+            return;
+        }
+        android.content.SharedPreferences sp = getSharedPreferences(
+                getPackageName() + "_preferences", 0);
+        final android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (12 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, pad);
+
+        final android.widget.CheckBox show = new android.widget.CheckBox(this);
+        show.setText("显示弹幕");
+        show.setTextColor(0xFFFFFFFF);
+        show.setChecked(sp.getBoolean("ext_dm_show", true));
+        box.addView(show);
+
+        final android.widget.TextView sizeLabel = new android.widget.TextView(this);
+        sizeLabel.setTextColor(0xFFFFFFFF);
+        final android.widget.SeekBar sizeBar = new android.widget.SeekBar(this);
+        sizeBar.setMax(20);
+        sizeBar.setProgress(sp.getInt("ext_dm_size", 20) - 10);
+        sizeLabel.setText("字号：" + (sizeBar.getProgress() + 10));
+        sizeBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(android.widget.SeekBar bar, int value, boolean fromUser) {
+                sizeLabel.setText("字号：" + (value + 10));
+                mDanmaku.setTextSize(value + 10);
+            }
+            public void onStartTrackingTouch(android.widget.SeekBar bar) {}
+            public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+        });
+        box.addView(sizeLabel);
+        box.addView(sizeBar);
+
+        final android.widget.TextView alphaLabel = new android.widget.TextView(this);
+        alphaLabel.setTextColor(0xFFFFFFFF);
+        final android.widget.SeekBar alphaBar = new android.widget.SeekBar(this);
+        alphaBar.setMax(100);
+        alphaBar.setProgress(sp.getInt("ext_dm_alpha", 100));
+        alphaLabel.setText("透明度：" + alphaBar.getProgress() + "%");
+        alphaBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(android.widget.SeekBar bar, int value, boolean fromUser) {
+                alphaLabel.setText("透明度：" + value + "%");
+                mDanmaku.setAlpha(value / 100f);
+            }
+            public void onStartTrackingTouch(android.widget.SeekBar bar) {}
+            public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+        });
+        box.addView(alphaLabel);
+        box.addView(alphaBar);
+
+        final android.widget.TextView speedLabel = new android.widget.TextView(this);
+        speedLabel.setTextColor(0xFFFFFFFF);
+        final android.widget.SeekBar speedBar = new android.widget.SeekBar(this);
+        speedBar.setMax(150);
+        speedBar.setProgress(sp.getInt("ext_dm_speed", 100) - 50);
+        speedLabel.setText("速度：" + (speedBar.getProgress() + 50) + "%");
+        speedBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(android.widget.SeekBar bar, int value, boolean fromUser) {
+                speedLabel.setText("速度：" + (value + 50) + "%");
+                mDanmaku.setSpeed((value + 50) / 100f);
+            }
+            public void onStartTrackingTouch(android.widget.SeekBar bar) {}
+            public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+        });
+        box.addView(speedLabel);
+        box.addView(speedBar);
+
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("弹幕设置")
+                .setView(box)
+                .setPositiveButton("确定", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        android.content.SharedPreferences.Editor e = getSharedPreferences(
+                                getPackageName() + "_preferences", 0).edit();
+                        e.putBoolean("ext_dm_show", show.isChecked());
+                        e.putInt("ext_dm_size", sizeBar.getProgress() + 10);
+                        e.putInt("ext_dm_alpha", alphaBar.getProgress());
+                        e.putInt("ext_dm_speed", speedBar.getProgress() + 50);
+                        e.commit();
+                        mDanmaku.setEnabled(show.isChecked());
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .show();
     }
 
 }
