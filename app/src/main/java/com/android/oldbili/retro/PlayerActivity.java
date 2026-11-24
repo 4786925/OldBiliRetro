@@ -1167,6 +1167,8 @@ public class PlayerActivity extends Activity {
                 mUserSeeking = false;
                 if (mPlayer != null && mPrepared && !mIsLive) {
                     long target = mPlayer.getDuration() * seekBar.getProgress() / 1000;
+                    mSeekTargetMs = target;
+                    mSeekTargetUntil = System.currentTimeMillis() + 5000;
                     mPlayer.seekTo(target);
                     if (mAudioPlayer != null) {
                         try {
@@ -1337,6 +1339,8 @@ public class PlayerActivity extends Activity {
     }
 
     private long mLastAudioSync;
+    private long mSeekTargetMs;
+    private long mSeekTargetUntil;
 
     private void startProgressTicker() {
         mHandler.postDelayed(new Runnable() {
@@ -1345,6 +1349,14 @@ public class PlayerActivity extends Activity {
                 if (mPlayer != null && mPrepared && !mIsLive && !mUserSeeking) {
                     long pos = mPlayer.getCurrentPosition();
                     long dur = mPlayer.getDuration();
+                    if (mSeekTargetMs > 0) {
+                        if (System.currentTimeMillis() < mSeekTargetUntil
+                                && pos < mSeekTargetMs - 1000) {
+                            mHandler.postDelayed(this, 200);
+                            return;
+                        }
+                        mSeekTargetMs = 0;
+                    }
                     if (dur > 0) {
                         mProgress.setProgress((int) (pos * 1000 / dur));
                         mTimeText.setText(TimeUtil.toTimeMs(pos) + " / " + TimeUtil.toTimeMs(dur));

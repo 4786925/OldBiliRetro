@@ -43,6 +43,8 @@ public class MainActivity extends Activity {
     private boolean mPrebuffer;
     private String mSyncPolicy = "audio";
     private boolean mStarted;
+    private long mSeekTargetMs;
+    private long mSeekTargetUntil;
     private TextView mTime;
     private IjkMediaPlayer mIjk;
     private MediaPlayer mSystem;
@@ -153,11 +155,24 @@ public class MainActivity extends Activity {
             public void onStopTrackingTouch(android.widget.SeekBar seekBar) {
                 mDragging = false;
                 try {
+                    long target;
                     if (mUsingIjk && mIjk != null && mPrepared) {
-                        mIjk.seekTo((int) (mIjk.getDuration() * seekBar.getProgress() / 1000));
+                        target = mIjk.getDuration() * seekBar.getProgress() / 1000;
+                        mSeekTargetMs = target;
+                        mSeekTargetUntil = System.currentTimeMillis() + 15000;
+                        showBuffer("缓冲中…");
+                        mIjk.seekTo((int) target);
                     } else if (mSystem != null && mPrepared) {
-                        mSystem.seekTo(mSystem.getDuration() * seekBar.getProgress() / 1000);
-                    if (mDanmaku != null) mDanmaku.seekTo((long) (mSystem.getDuration() * seekBar.getProgress()));
+                        target = (long) mSystem.getDuration() * seekBar.getProgress() / 1000;
+                        mSeekTargetMs = target;
+                        mSeekTargetUntil = System.currentTimeMillis() + 15000;
+                        showBuffer("缓冲中…");
+                        mSystem.seekTo((int) target);
+                    } else {
+                        target = 0;
+                    }
+                    if (mDanmaku != null && target > 0) {
+                        mDanmaku.seekTo(target);
                     }
                 } catch (Throwable ignored) {
                 }
@@ -278,6 +293,24 @@ public class MainActivity extends Activity {
                             fixSurfaceSize(width, height);
                         }
                     });
+            mIjk.setOnSeekCompleteListener(new tv.danmaku.ijk.media.player.IMediaPlayer.OnSeekCompleteListener() {
+                @Override
+                public void onSeekComplete(tv.danmaku.ijk.media.player.IMediaPlayer mp) {
+                    mSeekTargetMs = 0;
+                    hideBuffer();
+                }
+            });
+            mIjk.setOnInfoListener(new tv.danmaku.ijk.media.player.IMediaPlayer.OnInfoListener() {
+                @Override
+                public boolean onInfo(tv.danmaku.ijk.media.player.IMediaPlayer mp, int what, int extra) {
+                    if (what == 701) {
+                        showBuffer("缓冲中…");
+                    } else if (what == 702) {
+                        hideBuffer();
+                    }
+                    return false;
+                }
+            });
             mIjk.setOnCompletionListener(new tv.danmaku.ijk.media.player.IMediaPlayer.OnCompletionListener() {
                 @Override
                 public void onCompletion(tv.danmaku.ijk.media.player.IMediaPlayer mp) {
@@ -430,6 +463,14 @@ public class MainActivity extends Activity {
             } else {
                 return;
             }
+            if (mSeekTargetMs > 0) {
+                if (System.currentTimeMillis() < mSeekTargetUntil
+                        && (long) pos * 1000L < mSeekTargetMs - 1000) {
+                    return;
+                }
+                mSeekTargetMs = 0;
+                hideBuffer();
+            }
             mTime.setText(fmt(pos) + " / " + fmt(dur));
             if (mDanmaku != null && !mDragging) {
                 mDanmaku.setPosition((long) pos * 1000L);
@@ -448,6 +489,19 @@ public class MainActivity extends Activity {
         int m = sec / 60;
         int s = sec % 60;
         return m + ":" + (s < 10 ? "0" + s : String.valueOf(s));
+    }
+
+    private void showBuffer(String text) {
+        try {
+            if (mBufferLayout != null) {
+                mBufferLayout.setVisibility(View.VISIBLE);
+            }
+            TextView t = (TextView) findViewById(R.id.buffer_text);
+            if (t != null) {
+                t.setText(text);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private void hideBuffer() {
