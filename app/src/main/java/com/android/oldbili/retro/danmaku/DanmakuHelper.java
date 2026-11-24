@@ -134,6 +134,32 @@ public class DanmakuHelper {
      * <d p="时间,模式,字号,颜色,时间戳,弹幕池,用户ID,行ID">弹幕内容</d>
      * 真正的弹幕对象等播放器 prepare 时（拿到显示尺寸后）才创建，保证字号密度正确。
      */
+    /** 把已解析的弹幕字段重新组装成 XML，供外置播放器使用。 */
+    public static String buildXml(List<String[]> fields) {
+        StringBuilder sb = new StringBuilder("<i>");
+        if (fields != null) {
+            for (String[] f : fields) {
+                if (f == null || f.length < 6) {
+                    continue;
+                }
+                sb.append("<d p=\"").append(f[0]).append(',').append(f[1]).append(',')
+                        .append(f[2]).append(',').append(f[3]).append(",0,0,")
+                        .append(f[4] == null ? "0" : f[4]).append("\">")
+                        .append(escapeXml(f[5])).append("</d>");
+            }
+        }
+        sb.append("</i>");
+        return sb.toString();
+    }
+
+    private static String escapeXml(String s) {
+        if (s == null) {
+            return "";
+        }
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\"", "&quot;").replace("'", "&apos;");
+    }
+
     public static BaseDanmakuParser parseXml(String xml) {
         List<String[]> fields = new ArrayList<String[]>();
         if (xml == null || xml.length() == 0) {

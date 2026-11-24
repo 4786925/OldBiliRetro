@@ -728,7 +728,7 @@ public class PlayerActivity extends Activity {
                         com.android.oldbili.retro.util.Sp.SET_PLAYER_CORE, "builtin"))
                 && isExternalPlayerInstalled()) {
             try {
-                android.content.Intent ext = new android.content.Intent(
+                final android.content.Intent ext = new android.content.Intent(
                         "com.android.oldbili.retro.externalplayer.PLAY");
                 ext.setPackage("com.android.oldbili.retro.externalplayer");
                 if (url.startsWith("http")) {
@@ -738,6 +738,38 @@ public class PlayerActivity extends Activity {
                     ext.putExtra("path", url);
                 }
                 ext.putExtra("seek_ms", mStartSeekMs);
+                ext.putExtra("danmaku_enabled", mDanmakuEnabled);
+                final long handoffCid = com.android.oldbili.retro.api.VideoApi.getCurrentCid();
+                if (mDanmakuEnabled && handoffCid > 0) {
+                    new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            String xml = null;
+                            try {
+                                java.util.List<String[]> fields =
+                                        com.android.oldbili.retro.api.DanmakuApi.fetchDanmaku(
+                                                handoffCid, 0, 3000);
+                                xml = com.android.oldbili.retro.danmaku.DanmakuHelper.buildXml(fields);
+                            } catch (Throwable ignored) {
+                            }
+                            final String finalXml = xml;
+                            runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    try {
+                                        if (finalXml != null && finalXml.length() > 0) {
+                                            ext.putExtra("danmaku_xml", finalXml);
+                                        }
+                                        startActivity(ext);
+                                    } catch (Throwable ignored) {
+                                    }
+                                    finish();
+                                }
+                            });
+                        }
+                    }).start();
+                    return;
+                }
                 startActivity(ext);
                 finish();
                 return;

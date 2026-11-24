@@ -39,6 +39,10 @@ public class VideoApi {
     private static volatile long sAcceptCid = -1;
 
     /** 进入新视频时调用：cid 变了就清空可用档位并集 */
+    public static long getCurrentCid() {
+        return sAcceptCid;
+    }
+
     public static void setCurrentCid(long cid) {
         if (cid > 0 && cid != sAcceptCid) {
             sAcceptCid = cid;
