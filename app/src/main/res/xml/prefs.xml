@@ -151,6 +151,17 @@
             android:title="缓存播放（安卓 2.3 以下）"
             android:summary="先缓存到 SD 卡，再交给系统播放器硬件解码；关闭则用 IJK 软解"
             android:defaultValue="false" />
+        <Preference
+            android:key="cache_used"
+            android:title="已用缓存"
+            android:summary="0 MB（点击清除）" />
+        <com.android.oldbili.retro.widget.SafeListPreference
+            android:key="cache_max_mb"
+            android:title="最大缓存"
+            android:summary="超过后自动清理最久未使用的缓存"
+            android:entries="@array/cache_max_entries"
+            android:entryValues="@array/cache_max_values"
+            android:defaultValue="300" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="下载设置">

@@ -151,4 +151,16 @@
         <item>builtin</item>
         <item>external</item>
     </string-array>
+    <string-array name="cache_max_entries">
+        <item>100 MB</item>
+        <item>200 MB</item>
+        <item>300 MB</item>
+        <item>500 MB</item>
+    </string-array>
+    <string-array name="cache_max_values">
+        <item>100</item>
+        <item>200</item>
+        <item>300</item>
+        <item>500</item>
+    </string-array>
 </resources>

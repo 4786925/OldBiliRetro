@@ -150,6 +150,49 @@ public class SettingsActivity extends PreferenceActivity {
         }
 
         // 下载目录
+        // 缓存用量与清理
+        final Preference usedPref = findPreference("cache_used");
+        if (usedPref != null) {
+            usedPref.setSummary(PlaybackCacheUtil.currentMbText(this) + "（点击清除）");
+            usedPref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(Preference preference) {
+                    new AlertDialog.Builder(SettingsActivity.this)
+                            .setTitle("清除缓存")
+                            .setMessage("确定清除全部播放缓存吗？")
+                            .setPositiveButton("清除", new DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(DialogInterface dialog, int which) {
+                                    PlaybackCacheUtil.clear(SettingsActivity.this);
+                                    usedPref.setSummary(PlaybackCacheUtil.currentMbText(
+                                            SettingsActivity.this) + "（点击清除）");
+                                }
+                            })
+                            .setNegativeButton("取消", null)
+                            .show();
+                    return true;
+                }
+            });
+        }
+        Preference maxPref = findPreference("cache_max_mb");
+        if (maxPref != null) {
+            maxPref.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+                @Override
+                public boolean onPreferenceChange(Preference preference, Object newValue) {
+                    try {
+                        Sp.putInt("cache_max_mb", Integer.parseInt(String.valueOf(newValue)));
+                    } catch (Throwable ignored) {
+                    }
+                    PlaybackCacheUtil.cleanup(SettingsActivity.this);
+                    if (usedPref != null) {
+                        usedPref.setSummary(PlaybackCacheUtil.currentMbText(SettingsActivity.this)
+                                + "（点击清除）");
+                    }
+                    return true;
+                }
+            });
+        }
+
         findPreference("set_download_dir").setOnPreferenceClickListener(
                 new Preference.OnPreferenceClickListener() {
                     @Override

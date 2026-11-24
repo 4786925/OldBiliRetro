@@ -19,6 +19,7 @@ import java.util.List;
  */
 public final class PlaybackCacheUtil {
 
+    public static final int DEFAULT_MAX_MB = 300;
     public static final long MAX_CACHE_BYTES = 300L * 1024L * 1024L;
     public static final long SESSION_MAX_BYTES = 96L * 1024L * 1024L;
     private static final long RESERVE_BYTES = 200L * 1024L * 1024L;
@@ -120,7 +121,8 @@ public final class PlaybackCacheUtil {
             keep.add(f);
             total += f.length();
         }
-        if (total <= MAX_CACHE_BYTES) {
+        long maxBytes = maxCacheBytes();
+        if (total <= maxBytes) {
             return;
         }
         Collections.sort(keep, new Comparator<File>() {
@@ -130,7 +132,7 @@ public final class PlaybackCacheUtil {
             }
         });
         for (File f : keep) {
-            if (total <= MAX_CACHE_BYTES) {
+            if (total <= maxBytes) {
                 break;
             }
             long len = f.length();
@@ -139,4 +141,41 @@ public final class PlaybackCacheUtil {
             }
         }
     }
+    /** 当前设置的最大缓存（MB） */
+    public static int maxCacheMb() {
+        int mb = Sp.getIntCompat("cache_max_mb", DEFAULT_MAX_MB);
+        if (mb != 100 && mb != 200 && mb != 300 && mb != 500) {
+            mb = DEFAULT_MAX_MB;
+        }
+        return mb;
+    }
+
+    public static long maxCacheBytes() {
+        return (long) maxCacheMb() * 1024L * 1024L;
+    }
+
+    /** 当前缓存占用（字节） */
+    public static long currentBytes(Context context) {
+        return totalBytes(getCacheDir(context));
+    }
+
+    public static String currentMbText(Context context) {
+        long bytes = currentBytes(context);
+        return String.format(java.util.Locale.US, "%.1f MB", bytes / 1024.0 / 1024.0);
+    }
+
+    /** 手动清空缓存 */
+    public static void clear(Context context) {
+        File dir = getCacheDir(context);
+        File[] files = dir.listFiles();
+        if (files != null) {
+            for (File f : files) {
+                try {
+                    f.delete();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
 }

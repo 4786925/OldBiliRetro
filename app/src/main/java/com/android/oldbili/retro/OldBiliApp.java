@@ -34,6 +34,13 @@ public class OldBiliApp extends Application {
             }
         }
         Sp.init(this);
+        try {
+            if (getPackageName().endsWith(".legacy")
+                    || android.os.Build.VERSION.SDK_INT < 9) {
+                com.android.oldbili.retro.util.PlaybackCacheUtil.cleanup(this);
+            }
+        } catch (Throwable ignored) {
+        }
         CrashHandler.init(this);
         ImageLoader.init(this);
         // 二维码库（SwetakeQRCode）的数据文件在 assets 里，先喂给它 Context
