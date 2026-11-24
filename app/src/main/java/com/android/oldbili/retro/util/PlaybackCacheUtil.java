@@ -101,6 +101,13 @@ public final class PlaybackCacheUtil {
      * 2. 超过全局上限时按最久未访问删除
      */
     public static void cleanup(Context context) {
+        try {
+            if (context.getPackageName().endsWith(".legacy")
+                    || android.os.Build.VERSION.SDK_INT < 9) {
+                deleteFiles(imageCacheDir(context));
+            }
+        } catch (Throwable ignored) {
+        }
         File dir = getCacheDir(context);
         File[] files = dir.listFiles();
         if (files == null || files.length == 0) {
@@ -154,9 +161,14 @@ public final class PlaybackCacheUtil {
         return (long) maxCacheMb() * 1024L * 1024L;
     }
 
-    /** 当前缓存占用（字节） */
+    /** 图片缓存目录（ImageLoader 使用） */
+    public static File imageCacheDir(Context context) {
+        return new File(context.getCacheDir(), "img");
+    }
+
+    /** 当前缓存占用（播放缓存 + 图片缓存） */
     public static long currentBytes(Context context) {
-        return totalBytes(getCacheDir(context));
+        return totalBytes(getCacheDir(context)) + totalBytes(imageCacheDir(context));
     }
 
     public static String currentMbText(Context context) {
@@ -164,10 +176,14 @@ public final class PlaybackCacheUtil {
         return String.format(java.util.Locale.US, "%.1f MB", bytes / 1024.0 / 1024.0);
     }
 
-    /** 手动清空缓存 */
+    /** 手动清空缓存（播放缓存 + 图片缓存） */
     public static void clear(Context context) {
-        File dir = getCacheDir(context);
-        File[] files = dir.listFiles();
+        deleteFiles(getCacheDir(context));
+        deleteFiles(imageCacheDir(context));
+    }
+
+    private static void deleteFiles(File dir) {
+        File[] files = dir == null ? null : dir.listFiles();
         if (files != null) {
             for (File f : files) {
                 try {
