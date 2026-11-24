@@ -50,7 +50,7 @@ android {
     sourceSets {
         main {
             // 复用主工程的 IJK so（全架构）
-            jniLibs.srcDirs = ['../app/src/main/jniLibs']
+            jniLibs.srcDirs = ['src/main/jniLibs']
         }
     }
 }

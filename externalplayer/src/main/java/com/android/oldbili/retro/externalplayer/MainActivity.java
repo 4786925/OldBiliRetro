@@ -9,6 +9,7 @@ import android.os.Handler;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import tv.danmaku.ijk.media.player.IjkMediaPlayer;
@@ -21,8 +22,20 @@ import tv.danmaku.ijk.media.player.IjkMediaPlayer;
 public class MainActivity extends Activity {
 
     private SurfaceView mSurface;
+    private android.view.View mController;
+    private TextView mTitle;
+    private android.widget.SeekBar mProgress;
+    private boolean mDragging;
+    private boolean mControlsVisible = true;
+    private long mLastTapMs;
+    private final Runnable mHideControls = new Runnable() {
+        @Override
+        public void run() {
+            showControls(false);
+        }
+    };
     private TextView mStatus;
-    private TextView mBtnPlay;
+    private ImageButton mBtnPlay;
     private TextView mTime;
     private IjkMediaPlayer mIjk;
     private MediaPlayer mSystem;
@@ -53,8 +66,11 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_player);
         mSurface = (SurfaceView) findViewById(R.id.surface);
         mStatus = (TextView) findViewById(R.id.status);
-        mBtnPlay = (TextView) findViewById(R.id.btn_play);
+        mBtnPlay = (ImageButton) findViewById(R.id.btn_play);
         mTime = (TextView) findViewById(R.id.time);
+        mController = findViewById(R.id.controller);
+        mTitle = (TextView) findViewById(R.id.title);
+        mProgress = (android.widget.SeekBar) findViewById(R.id.progress);
 
         mSurface.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override
@@ -94,6 +110,50 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 finish();
+            }
+        });
+
+        mTitle.setText(resolveTitle());
+        mProgress.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser) {
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar seekBar) {
+                mDragging = true;
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar seekBar) {
+                mDragging = false;
+                try {
+                    if (mUsingIjk && mIjk != null && mPrepared) {
+                        mIjk.seekTo((int) (mIjk.getDuration() * seekBar.getProgress() / 1000));
+                    } else if (mSystem != null && mPrepared) {
+                        mSystem.seekTo(mSystem.getDuration() * seekBar.getProgress() / 1000);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+        mSurface.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                long now = System.currentTimeMillis();
+                if (now - mLastTapMs < 350) {
+                    togglePlay();
+                    mLastTapMs = 0;
+                } else {
+                    mLastTapMs = now;
+                    showControls(!mControlsVisible);
+                }
+            }
+        });
+        mController.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showControls(!mControlsVisible);
             }
         });
 
@@ -189,7 +249,7 @@ public class MainActivity extends Activity {
                 @Override
                 public void onCompletion(tv.danmaku.ijk.media.player.IMediaPlayer mp) {
                     mStatus.setText("播放结束");
-                    mBtnPlay.setText("播放");
+                    mBtnPlay.setImageResource(R.drawable.ic_play);
                 }
             });
             mIjk.setOnErrorListener(new tv.danmaku.ijk.media.player.IMediaPlayer.OnErrorListener() {
@@ -299,18 +359,18 @@ public class MainActivity extends Activity {
             if (mUsingIjk && mIjk != null) {
                 if (mIjk.isPlaying()) {
                     mIjk.pause();
-                    mBtnPlay.setText("播放");
+                    mBtnPlay.setImageResource(R.drawable.ic_play);
                 } else {
                     mIjk.start();
-                    mBtnPlay.setText("暂停");
+                    mBtnPlay.setImageResource(R.drawable.ic_pause);
                 }
             } else if (mSystem != null) {
                 if (mSystem.isPlaying()) {
                     mSystem.pause();
-                    mBtnPlay.setText("播放");
+                    mBtnPlay.setImageResource(R.drawable.ic_play);
                 } else {
                     mSystem.start();
-                    mBtnPlay.setText("暂停");
+                    mBtnPlay.setImageResource(R.drawable.ic_pause);
                 }
             }
         } catch (Throwable ignored) {
@@ -334,6 +394,9 @@ public class MainActivity extends Activity {
                 return;
             }
             mTime.setText(fmt(pos) + " / " + fmt(dur));
+            if (!mDragging && dur > 0) {
+                mProgress.setProgress(pos * 1000 / dur);
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -405,4 +468,32 @@ public class MainActivity extends Activity {
         releaseAll();
         super.onDestroy();
     }
+    private String resolveTitle() {
+        try {
+            if (getIntent() != null) {
+                String t = getIntent().getStringExtra("title");
+                if (t != null && t.length() > 0) {
+                    return t;
+                }
+            }
+            if (mSource != null) {
+                int slash = mSource.lastIndexOf('/');
+                return slash >= 0 ? mSource.substring(slash + 1) : mSource;
+            }
+        } catch (Throwable ignored) {
+        }
+        return "Retro 视频播放器";
+    }
+
+    private void showControls(boolean show) {
+        mControlsVisible = show;
+        if (mController != null) {
+            mController.setVisibility(show ? View.VISIBLE : View.GONE);
+        }
+        mHandler.removeCallbacks(mHideControls);
+        if (show) {
+            mHandler.postDelayed(mHideControls, 4000);
+        }
+    }
+
 }
