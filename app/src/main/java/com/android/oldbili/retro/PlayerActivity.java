@@ -739,6 +739,9 @@ public class PlayerActivity extends Activity {
                 }
                 ext.putExtra("seek_ms", mStartSeekMs);
                 ext.putExtra("danmaku_enabled", mDanmakuEnabled);
+                if (mTitle != null && mTitle.length() > 0) {
+                    ext.putExtra("title", mTitle);
+                }
                 final long handoffCid = com.android.oldbili.retro.api.VideoApi.getCurrentCid();
                 android.util.Log.i("OBRPlayer", "ext handoff cid=" + handoffCid
                         + " dm=" + mDanmakuEnabled + " pkg=" + ext.getPackage());

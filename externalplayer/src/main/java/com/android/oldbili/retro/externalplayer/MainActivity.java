@@ -220,6 +220,11 @@ public class MainActivity extends Activity {
         mGesture = new android.view.GestureDetector(this,
                 new android.view.GestureDetector.SimpleOnGestureListener() {
                     @Override
+                    public boolean onDown(android.view.MotionEvent e) {
+                        return true;
+                    }
+
+                    @Override
                     public boolean onSingleTapConfirmed(android.view.MotionEvent e) {
                         showControls(!mControlsVisible);
                         return true;
@@ -584,6 +589,22 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        try {
+            if (mTitle != null) {
+                mTitle.setText(resolveTitle());
+            }
+            String xml = intent == null ? null : intent.getStringExtra("danmaku_xml");
+            if (xml != null && xml.length() > 0 && mDanmaku != null) {
+                mDanmaku.setItems(com.android.oldbili.retro.externalplayer.danmaku.LiteDanmakuView.parseXml(xml));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         fixSurfaceSize(mVideoW, mVideoH);
@@ -621,7 +642,7 @@ public class MainActivity extends Activity {
             }
         } catch (Throwable ignored) {
         }
-        return "Retro 视频播放器";
+        return "视频";
     }
 
     private void showControls(boolean show) {
