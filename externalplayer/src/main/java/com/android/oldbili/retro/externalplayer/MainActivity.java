@@ -133,10 +133,39 @@ public class MainActivity extends Activity {
                 }
             }
         });
-        findViewById(R.id.btn_close).setOnClickListener(new View.OnClickListener() {
+        findViewById(R.id.btn_back).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 finish();
+            }
+        });
+        android.view.View.OnClickListener loginTip = new android.view.View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                toast("未登录，请先在主程序登录");
+            }
+        };
+        findViewById(R.id.btn_like).setOnClickListener(loginTip);
+        findViewById(R.id.btn_coin).setOnClickListener(loginTip);
+        findViewById(R.id.btn_share).setOnClickListener(loginTip);
+        findViewById(R.id.btn_follow).setOnClickListener(loginTip);
+        findViewById(R.id.btn_parts).setOnClickListener(loginTip);
+        findViewById(R.id.btn_send_danmaku).setOnClickListener(loginTip);
+        findViewById(R.id.btn_dm_settings).setOnClickListener(loginTip);
+        findViewById(R.id.btn_danmaku).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (mDanmaku != null) {
+                    boolean en = !mDanmaku.isEnabled();
+                    mDanmaku.setEnabled(en);
+                    toast(en ? "弹幕开" : "弹幕关");
+                }
+            }
+        });
+        findViewById(R.id.btn_quality).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                toast("清晰度由主程序选择");
             }
         });
 
@@ -593,6 +622,13 @@ public class MainActivity extends Activity {
         mHandler.removeCallbacks(mHideControls);
         if (show) {
             mHandler.postDelayed(mHideControls, 4000);
+        }
+    }
+
+    private void toast(String text) {
+        try {
+            android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_SHORT).show();
+        } catch (Throwable ignored) {
         }
     }
 

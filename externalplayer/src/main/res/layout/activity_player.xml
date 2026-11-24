@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Retro 视频播放器：与 OldBiliRetro 同风格，但更简洁（无分P/清晰度/弹幕发送） -->
+<!-- 外置播放器：视觉与交互照搬主程序播放器（去掉倍速，保留清晰度） -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/player_root"
     android:layout_width="match_parent"
@@ -10,6 +10,218 @@
         android:id="@+id/surface"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
+
+    <com.android.oldbili.retro.externalplayer.danmaku.LiteDanmakuView
+        android:id="@+id/danmaku"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <TextView
+        android:id="@+id/status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="Retro 视频播放器"
+        android:textColor="#FFBDBDBD"
+        android:textSize="14sp" />
+
+    <LinearLayout
+        android:id="@+id/controller"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- 顶部：返回 + 标题 + 点赞/投币/分享/关注 -->
+        <LinearLayout
+            android:id="@+id/top_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="#cc0d0d0d"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp">
+
+            <ImageButton
+                android:id="@+id/btn_back"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:src="@drawable/ic_back"
+                android:background="@drawable/btn_transparent"
+                android:scaleType="centerInside" />
+
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginLeft="6dp"
+                android:layout_marginRight="6dp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:text="Retro 视频播放器"
+                android:textColor="#FFFFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btn_like"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:src="@drawable/ic_like"
+                android:background="@drawable/btn_transparent"
+                android:scaleType="centerInside" />
+
+            <ImageButton
+                android:id="@+id/btn_coin"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:src="@drawable/ic_coin"
+                android:background="@drawable/btn_transparent"
+                android:scaleType="centerInside" />
+
+            <ImageButton
+                android:id="@+id/btn_share"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:src="@drawable/ic_share"
+                android:background="@drawable/btn_transparent"
+                android:scaleType="centerInside" />
+
+            <ImageButton
+                android:id="@+id/btn_follow"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:src="@drawable/ic_follow"
+                android:background="@drawable/btn_transparent"
+                android:scaleType="centerInside" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- 底部：进度条 + 操作按钮（无倍速） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#cc0d0d0d"
+            android:paddingTop="2dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp">
+
+                <TextView
+                    android:id="@+id/time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="11sp" />
+
+                <SeekBar
+                    android:id="@+id/progress"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginLeft="6dp"
+                    android:max="1000"
+                    android:progressDrawable="@drawable/player_progress" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingLeft="6dp"
+                android:paddingRight="6dp"
+                android:paddingBottom="4dp">
+
+                <ImageButton
+                    android:id="@+id/btn_play"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:src="@drawable/ic_pause"
+                    android:background="@drawable/btn_transparent"
+                    android:scaleType="centerInside" />
+
+                <ImageButton
+                    android:id="@+id/btn_danmaku"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:src="@drawable/ic_danmaku"
+                    android:background="@drawable/btn_transparent"
+                    android:scaleType="centerInside" />
+
+                <TextView
+                    android:id="@+id/btn_dm_settings"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:gravity="center"
+                    android:paddingLeft="8dp"
+                    android:paddingRight="8dp"
+                    android:background="@drawable/btn_transparent"
+                    android:text="弹幕设置"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/btn_send_danmaku"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:gravity="center"
+                    android:paddingLeft="8dp"
+                    android:paddingRight="8dp"
+                    android:background="@drawable/btn_transparent"
+                    android:text="发弹幕"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="12sp" />
+
+                <ImageButton
+                    android:id="@+id/btn_parts"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:src="@drawable/ic_fav"
+                    android:background="@drawable/btn_transparent"
+                    android:scaleType="centerInside" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/btn_quality"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:gravity="center"
+                    android:minWidth="56dp"
+                    android:paddingLeft="6dp"
+                    android:paddingRight="6dp"
+                    android:background="@drawable/btn_transparent"
+                    android:text="清晰度"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="12sp" />
+
+                <ImageButton
+                    android:id="@+id/btn_settings"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:src="@drawable/ic_settings"
+                    android:background="@drawable/btn_transparent"
+                    android:scaleType="centerInside" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/buffer_layout"
@@ -34,112 +246,6 @@
             android:text="缓冲中…"
             android:textColor="#FFBDBDBD"
             android:textSize="12sp" />
-    </LinearLayout>
-
-    <com.android.oldbili.retro.externalplayer.danmaku.LiteDanmakuView
-        android:id="@+id/danmaku"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
-
-    <TextView
-        android:id="@+id/status"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:text="Retro 视频播放器"
-        android:textColor="#FFBDBDBD"
-        android:textSize="14sp" />
-
-    <LinearLayout
-        android:id="@+id/controller"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
-
-        <!-- 顶部：标题 + 关闭 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:background="#CC000000"
-            android:paddingLeft="10dp"
-            android:paddingRight="4dp">
-
-            <TextView
-                android:id="@+id/title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:singleLine="true"
-                android:ellipsize="end"
-                android:text="Retro 视频播放器"
-                android:textColor="#FFFFFFFF"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/btn_close"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:gravity="center"
-                android:paddingLeft="14dp"
-                android:paddingRight="14dp"
-                android:text="关闭"
-                android:textColor="#FFFFFFFF"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-
-        <!-- 底部：播放 / 时间 / 黄色进度条 / 设置 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:background="#CC000000"
-            android:padding="6dp">
-
-            <ImageButton
-                android:id="@+id/btn_play"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:src="@drawable/ic_pause"
-                android:background="@drawable/btn_transparent"
-                android:scaleType="centerInside" />
-
-            <TextView
-                android:id="@+id/time"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="4dp"
-                android:layout_marginRight="4dp"
-                android:text="0:00 / 0:00"
-                android:textColor="#FFBDBDBD"
-                android:textSize="11sp" />
-
-            <SeekBar
-                android:id="@+id/progress"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:max="1000"
-                android:progressDrawable="@drawable/player_progress" />
-
-            <TextView
-                android:id="@+id/btn_settings"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:gravity="center"
-                android:paddingLeft="12dp"
-                android:paddingRight="12dp"
-                android:text="设置"
-                android:textColor="#FFFFFFFF"
-                android:textSize="13sp" />
-        </LinearLayout>
     </LinearLayout>
 
 </FrameLayout>
