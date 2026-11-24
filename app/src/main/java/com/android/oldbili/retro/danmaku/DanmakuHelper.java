@@ -135,6 +135,26 @@ public class DanmakuHelper {
      * 真正的弹幕对象等播放器 prepare 时（拿到显示尺寸后）才创建，保证字号密度正确。
      */
     /** 把已解析的弹幕字段重新组装成 XML，供外置播放器使用。 */
+    /** 限制大小的 XML：Binder 在 2.1 上很小，超过 64KB 会 FAILED BINDER TRANSACTION。 */
+    public static String buildXmlLimited(List<String[]> fields, int maxChars) {
+        if (fields == null) {
+            return "<i></i>";
+        }
+        String xml = buildXml(fields);
+        if (xml.length() <= maxChars) {
+            return xml;
+        }
+        int step = Math.max(2, fields.size() / 1200);
+        List<String[]> sampled = new ArrayList<String[]>();
+        for (int i = 0; i < fields.size(); i += step) {
+            sampled.add(fields.get(i));
+        }
+        xml = buildXml(sampled);
+        android.util.Log.i("Danmaku", "XML 超限，弹幕抽样 " + fields.size()
+                + " -> " + sampled.size() + "，大小=" + xml.length());
+        return xml;
+    }
+
     public static String buildXml(List<String[]> fields) {
         StringBuilder sb = new StringBuilder("<i>");
         if (fields != null) {

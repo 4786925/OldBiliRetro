@@ -740,6 +740,8 @@ public class PlayerActivity extends Activity {
                 ext.putExtra("seek_ms", mStartSeekMs);
                 ext.putExtra("danmaku_enabled", mDanmakuEnabled);
                 final long handoffCid = com.android.oldbili.retro.api.VideoApi.getCurrentCid();
+                android.util.Log.i("OBRPlayer", "ext handoff cid=" + handoffCid
+                        + " dm=" + mDanmakuEnabled + " pkg=" + ext.getPackage());
                 if (mDanmakuEnabled && handoffCid > 0) {
                     new Thread(new Runnable() {
                         @Override
@@ -749,7 +751,7 @@ public class PlayerActivity extends Activity {
                                 java.util.List<String[]> fields =
                                         com.android.oldbili.retro.api.DanmakuApi.fetchDanmaku(
                                                 handoffCid, 0, 3000);
-                                xml = com.android.oldbili.retro.danmaku.DanmakuHelper.buildXml(fields);
+                                xml = com.android.oldbili.retro.danmaku.DanmakuHelper.buildXmlLimited(fields, 60000);
                             } catch (Throwable ignored) {
                             }
                             final String finalXml = xml;
@@ -760,8 +762,11 @@ public class PlayerActivity extends Activity {
                                         if (finalXml != null && finalXml.length() > 0) {
                                             ext.putExtra("danmaku_xml", finalXml);
                                         }
+                                        android.util.Log.i("OBRPlayer", "ext start xml="
+                                                + (finalXml == null ? 0 : finalXml.length()));
                                         startActivity(ext);
-                                    } catch (Throwable ignored) {
+                                    } catch (Throwable t) {
+                                        android.util.Log.e("OBRPlayer", "ext start failed", t);
                                     }
                                     finish();
                                 }

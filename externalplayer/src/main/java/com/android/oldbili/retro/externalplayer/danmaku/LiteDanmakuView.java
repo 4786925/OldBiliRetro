@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.SystemClock;
+import android.util.AttributeSet;
 import java.util.HashMap;
 import android.view.View;
 
@@ -49,7 +50,11 @@ public class LiteDanmakuView extends View {
     private float mTextSize = 20f;
 
     public LiteDanmakuView(Context context) {
-        super(context);
+        this(context, null);
+    }
+
+    public LiteDanmakuView(Context context, AttributeSet attrs) {
+        super(context, attrs);
         setBackgroundColor(Color.TRANSPARENT);
         setWillNotDraw(false);
         mTextPaint.setColor(Color.WHITE);
