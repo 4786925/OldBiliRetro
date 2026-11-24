@@ -271,7 +271,7 @@ public class PlayerActivity extends Activity {
         }
 
         // 弹幕层
-        if (emulatorRender) {
+        if (emulatorRender || com.android.oldbili.retro.util.Sp.getBoolean("set_danmaku_lite", true)) {
             // 普通 View：和视频 SurfaceView 同属一个 Window，透明背景可正常叠在
             // 视频挖孔上；这是模拟器专用的“视频+弹幕同层合成”方案。
             mSimpleDanmaku = new SimpleDanmakuView(this);
