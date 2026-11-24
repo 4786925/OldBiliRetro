@@ -710,9 +710,11 @@ public class MainActivity extends Activity {
         box.addView(speedLabel);
         box.addView(speedBar);
 
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(box);
         new android.app.AlertDialog.Builder(this)
                 .setTitle("弹幕设置")
-                .setView(box)
+                .setView(scroll)
                 .setPositiveButton("确定", new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int w) {

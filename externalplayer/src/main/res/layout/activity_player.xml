@@ -212,13 +212,17 @@
                     android:textColor="#FFFFFFFF"
                     android:textSize="12sp" />
 
-                <ImageButton
+                <TextView
                     android:id="@+id/btn_settings"
-                    android:layout_width="38dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="38dp"
-                    android:src="@drawable/ic_settings"
+                    android:gravity="center"
+                    android:paddingLeft="10dp"
+                    android:paddingRight="10dp"
                     android:background="@drawable/btn_transparent"
-                    android:scaleType="centerInside" />
+                    android:text="设置"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
