@@ -10,6 +10,20 @@
         android:defaultValue="480" />
 
     <CheckBoxPreference
+        android:key="ext_prebuffer"
+        android:title="播放前预先缓冲"
+        android:summary="起播前先缓冲几秒，减少网络抖动导致的卡顿；打开后播放时会显示缓冲转圈"
+        android:defaultValue="true" />
+
+    <ListPreference
+        android:key="ext_sync"
+        android:title="同步策略"
+        android:summary="声音与画面不同步时优先保哪个"
+        android:entries="@array/ext_sync_entries"
+        android:entryValues="@array/ext_sync_values"
+        android:defaultValue="audio" />
+
+    <CheckBoxPreference
         android:key="ext_gpu"
         android:title="GPU 渲染（实验）"
         android:summary="尝试用 GPU 缩放画面；2.x 老设备收益有限，失败会自动回退软件渲染"

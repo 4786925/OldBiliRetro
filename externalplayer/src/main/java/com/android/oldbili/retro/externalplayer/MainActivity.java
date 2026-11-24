@@ -36,6 +36,10 @@ public class MainActivity extends Activity {
     };
     private TextView mStatus;
     private ImageButton mBtnPlay;
+    private android.view.View mBufferLayout;
+    private boolean mPrebuffer;
+    private String mSyncPolicy = "audio";
+    private boolean mStarted;
     private TextView mTime;
     private IjkMediaPlayer mIjk;
     private MediaPlayer mSystem;
@@ -71,6 +75,14 @@ public class MainActivity extends Activity {
         mController = findViewById(R.id.controller);
         mTitle = (TextView) findViewById(R.id.title);
         mProgress = (android.widget.SeekBar) findViewById(R.id.progress);
+        mBufferLayout = findViewById(R.id.buffer_layout);
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences(
+                    getPackageName() + "_preferences", 0);
+            mPrebuffer = sp.getBoolean("ext_prebuffer", true);
+            mSyncPolicy = sp.getString("ext_sync", "audio");
+        } catch (Throwable ignored) {
+        }
 
         mSurface.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override
@@ -211,6 +223,13 @@ public class MainActivity extends Activity {
             mUsingIjk = true;
             mIjk = new IjkMediaPlayer();
             mIjk.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "opensles", 0);
+            int drop = 4;
+            if ("sync".equals(mSyncPolicy)) {
+                drop = 1;
+            } else if ("video".equals(mSyncPolicy)) {
+                drop = 0;
+            }
+            mIjk.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "framedrop", drop);
             mIjk.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "timeout", 15 * 1000 * 1000);
             mIjk.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "reconnect", 1);
             if (mSource.startsWith("http")) {
@@ -408,6 +427,12 @@ public class MainActivity extends Activity {
         int m = sec / 60;
         int s = sec % 60;
         return m + ":" + (s < 10 ? "0" + s : String.valueOf(s));
+    }
+
+    private void hideBuffer() {
+        if (mBufferLayout != null) {
+            mBufferLayout.setVisibility(View.GONE);
+        }
     }
 
     private void releaseAll() {
