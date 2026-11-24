@@ -34,4 +34,11 @@
         android:title="说明"
         android:summary="设置会立即生效，下次打开视频时按新档位输出" />
 
+    <ListPreference
+        android:key="ext_danmaku_engine"
+        android:title="弹幕引擎"
+        android:summary="完整版暂未接入，当前使用精简版"
+        android:entries="@array/ext_danmaku_engine_entries"
+        android:entryValues="@array/ext_danmaku_engine_values"
+        android:defaultValue="lite" />
 </PreferenceScreen>

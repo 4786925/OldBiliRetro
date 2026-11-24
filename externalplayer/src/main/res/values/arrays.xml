@@ -20,4 +20,12 @@
         <item>sync</item>
         <item>video</item>
     </string-array>
+    <string-array name="ext_danmaku_engine_entries">
+        <item>完整版（暂未接入）</item>
+        <item>精简版（推荐）</item>
+    </string-array>
+    <string-array name="ext_danmaku_engine_values">
+        <item>full</item>
+        <item>lite</item>
+    </string-array>
 </resources>
