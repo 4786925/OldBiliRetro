@@ -19,6 +19,8 @@ import tv.danmaku.ijk.media.player.IjkMediaPlayer;
  * 失败再回退系统 MediaPlayer。
  * 也接受 OldBiliRetro 的协同调用（action=...PLAY，附带 path/url/seek_ms）。
  */
+import com.android.oldbili.retro.externalplayer.danmaku.LiteDanmakuView;
+
 public class MainActivity extends Activity {
 
     private SurfaceView mSurface;
@@ -36,6 +38,7 @@ public class MainActivity extends Activity {
     };
     private TextView mStatus;
     private ImageButton mBtnPlay;
+    private LiteDanmakuView mDanmaku;
     private android.view.View mBufferLayout;
     private boolean mPrebuffer;
     private String mSyncPolicy = "audio";
@@ -75,6 +78,16 @@ public class MainActivity extends Activity {
         mController = findViewById(R.id.controller);
         mTitle = (TextView) findViewById(R.id.title);
         mProgress = (android.widget.SeekBar) findViewById(R.id.progress);
+        mDanmaku = (LiteDanmakuView) findViewById(R.id.danmaku);
+        try {
+            String xml = getIntent() == null ? null : getIntent().getStringExtra("danmaku_xml");
+            if (xml != null && xml.length() > 0) {
+                mDanmaku.setItems(LiteDanmakuView.parseXml(xml));
+            }
+            mDanmaku.setEnabled(getIntent() == null
+                    || getIntent().getBooleanExtra("danmaku_enabled", true));
+        } catch (Throwable ignored) {
+        }
         mBufferLayout = findViewById(R.id.buffer_layout);
         try {
             android.content.SharedPreferences sp = getSharedPreferences(
@@ -144,6 +157,7 @@ public class MainActivity extends Activity {
                         mIjk.seekTo((int) (mIjk.getDuration() * seekBar.getProgress() / 1000));
                     } else if (mSystem != null && mPrepared) {
                         mSystem.seekTo(mSystem.getDuration() * seekBar.getProgress() / 1000);
+                    if (mDanmaku != null) mDanmaku.seekTo((long) (mSystem.getDuration() * seekBar.getProgress()));
                     }
                 } catch (Throwable ignored) {
                 }
@@ -379,17 +393,21 @@ public class MainActivity extends Activity {
                 if (mIjk.isPlaying()) {
                     mIjk.pause();
                     mBtnPlay.setImageResource(R.drawable.ic_play);
+                    if (mDanmaku != null) mDanmaku.setPlaying(false);
                 } else {
                     mIjk.start();
                     mBtnPlay.setImageResource(R.drawable.ic_pause);
+                    if (mDanmaku != null) mDanmaku.setPlaying(true);
                 }
             } else if (mSystem != null) {
                 if (mSystem.isPlaying()) {
                     mSystem.pause();
                     mBtnPlay.setImageResource(R.drawable.ic_play);
+                    if (mDanmaku != null) mDanmaku.setPlaying(false);
                 } else {
                     mSystem.start();
                     mBtnPlay.setImageResource(R.drawable.ic_pause);
+                    if (mDanmaku != null) mDanmaku.setPlaying(true);
                 }
             }
         } catch (Throwable ignored) {
@@ -413,6 +431,9 @@ public class MainActivity extends Activity {
                 return;
             }
             mTime.setText(fmt(pos) + " / " + fmt(dur));
+            if (mDanmaku != null && !mDragging) {
+                mDanmaku.setPosition((long) pos * 1000L);
+            }
             if (!mDragging && dur > 0) {
                 mProgress.setProgress(pos * 1000 / dur);
             }

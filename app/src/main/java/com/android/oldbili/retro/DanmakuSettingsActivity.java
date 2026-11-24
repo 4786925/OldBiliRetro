@@ -41,6 +41,7 @@ public class DanmakuSettingsActivity extends BaseActivity {
         addDivider();
 
         addSwitch(R.string.decoder_danmaku_engine, 0, Sp.SET_DANMAKU_ENGINE, true);
+        addSwitch(R.string.set_danmaku_lite, 0, "set_danmaku_lite", true);
         addSwitch(R.string.decoder_danmaku_overlap, 0, Sp.SET_DANMAKU_OVERLAP, false);
         addSwitch(R.string.decoder_danmaku_merge, 0, Sp.SET_DANMAKU_MERGE, false);
         addSwitch(R.string.decoder_danmaku_force_scroll, 0, Sp.SET_DANMAKU_FORCE_SCROLL, false);
