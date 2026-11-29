@@ -13,8 +13,8 @@ android {
         applicationId "com.android.oldbili.retro"
         minSdkVersion 9          // Android 2.3+ 专用（modern 版）
         targetSdkVersion 26      // Android 16 亦要求目标版本 >= 24，26 保安装
-        versionCode 9
-        versionName "1.0.6 fix"
+        versionCode 10
+        versionName "1.0.7"
 
         // IJK 官方原版库覆盖的 ABI：ARMv5/v7/v8 + x86 + x86_64（MIPS 官方不提供，去掉）
         ndk {
