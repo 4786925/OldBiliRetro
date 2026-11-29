@@ -17,9 +17,9 @@ public class ClipboardCompat {
         }
         try {
             if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 11) {
-                android.content.ClipboardManager cm = (android.content.ClipboardManager)
-                        context.getSystemService(Context.CLIPBOARD_SERVICE);
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("text", text));
+                if (Api11.copy(context, text)) {
+                    return true;
+                }
             } else {
                 ClipboardManager cm = (ClipboardManager)
                         context.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -48,4 +48,18 @@ public class ClipboardCompat {
                 .setPositiveButton("关闭", null)
                 .show();
     }
+    /** API11+ 的剪贴板接口单独放这里，1.6 不会加载本类。 */
+    private static class Api11 {
+        static boolean copy(Context context, String text) {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                        context.getSystemService(Context.CLIPBOARD_SERVICE);
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("text", text));
+                return true;
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+    }
+
 }

@@ -535,24 +535,12 @@ public class ListHolders {
 
         /** 复制文本（兼容 API 11 前后的剪贴板 API） */
         static void copyToClipboard(android.content.Context ctx, String s) {
-            try {
-                if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 11) {
-                    android.content.ClipboardManager cm =
-                            (android.content.ClipboardManager)
-                                    ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
-                    if (cm != null) {
-                        cm.setPrimaryClip(android.content.ClipData.newPlainText("msg", s));
-                    }
-                } else {
-                    android.text.ClipboardManager cm =
-                            (android.text.ClipboardManager)
-                                    ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
-                    if (cm != null) {
-                        cm.setText(s);
-                    }
+            if (com.android.oldbili.retro.util.ClipboardCompat.copy(ctx, s)) {
+                try {
+                    android.widget.Toast.makeText(ctx, "已复制",
+                            android.widget.Toast.LENGTH_SHORT).show();
+                } catch (Throwable ignored) {
                 }
-                android.widget.Toast.makeText(ctx, "已复制", android.widget.Toast.LENGTH_SHORT).show();
-            } catch (Throwable ignored) {
             }
         }
 

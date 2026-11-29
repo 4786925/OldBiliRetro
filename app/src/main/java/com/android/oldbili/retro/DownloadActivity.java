@@ -431,7 +431,8 @@ public class DownloadActivity extends BaseActivity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_PICK_DIR && resultCode == RESULT_OK && data != null && data.getData() != null) {
             try {
-                getContentResolver().takePersistableUriPermission(data.getData(),
+                com.android.oldbili.retro.util.StorageCompat.takePersistable(
+                        getContentResolver(), data.getData(),
                         Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                 DownloadPathUtil.saveSafDir(data.getData());
                 toast(R.string.download_dir_picked);
