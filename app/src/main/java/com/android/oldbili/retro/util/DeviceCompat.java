@@ -81,4 +81,16 @@ public class DeviceCompat {
         }
     }
 
+
+    public static void noTransition(android.app.Activity activity) {
+        if (activity == null) {
+            return;
+        }
+        try {
+            android.app.Activity.class.getMethod("overridePendingTransition",
+                    int.class, int.class).invoke(activity, 0, 0);
+        } catch (Throwable ignored) {
+        }
+    }
+
 }

@@ -873,7 +873,11 @@ public class PlayerActivity extends Activity {
                     restart.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     finish();
                     startActivity(restart);
-                    overridePendingTransition(0, 0);
+                    try {
+                    android.app.Activity.class.getMethod("overridePendingTransition",
+                            int.class, int.class).invoke(this, 0, 0);
+                } catch (Throwable ignored) {
+                }
                 }
             });
             return;
@@ -1507,7 +1511,11 @@ public class PlayerActivity extends Activity {
                             restart.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                             finish();
                             startActivity(restart);
-                            overridePendingTransition(0, 0);
+                            try {
+                    android.app.Activity.class.getMethod("overridePendingTransition",
+                            int.class, int.class).invoke(this, 0, 0);
+                } catch (Throwable ignored) {
+                }
                         }
                     });
                 } catch (final Exception e) {

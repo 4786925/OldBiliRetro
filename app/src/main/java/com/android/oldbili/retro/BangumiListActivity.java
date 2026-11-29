@@ -144,7 +144,11 @@ public class BangumiListActivity extends ListPageActivity {
                                                 BangumiListActivity.class);
                                         i.putExtra("type", target);
                                         startActivity(i);
-                                        overridePendingTransition(0, 0);
+                                        try {
+                    android.app.Activity.class.getMethod("overridePendingTransition",
+                            int.class, int.class).invoke(this, 0, 0);
+                } catch (Throwable ignored) {
+                }
                                         return true;
                                     }
                                     break;
