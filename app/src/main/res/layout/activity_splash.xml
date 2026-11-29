@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:background="@color/window_bg"
-    android:padding="24dp">
+    android:fillViewport="true"
+    android:background="@color/window_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="24dp">
 
     <ImageView
         android:layout_width="96dp"
@@ -163,4 +168,5 @@
         android:text="@string/splash_loading"
         android:textColor="@color/text_tertiary"
         android:textSize="12sp" />
-</LinearLayout>
+    </LinearLayout>
+</ScrollView>
