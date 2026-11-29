@@ -29,7 +29,7 @@ public final class PlaybackCacheUtil {
 
     /** 该功能只对安卓 2.3 以下有意义 */
     public static boolean isAncientDevice() {
-        return android.os.Build.VERSION.SDK_INT < 9;
+        return com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 9;
     }
 
     /** 是否打开了缓存播放 */
@@ -103,7 +103,7 @@ public final class PlaybackCacheUtil {
     public static void cleanup(Context context) {
         try {
             if (context.getPackageName().endsWith(".legacy")
-                    || android.os.Build.VERSION.SDK_INT < 9) {
+                    || com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 9) {
                 deleteFiles(imageCacheDir(context));
             }
         } catch (Throwable ignored) {

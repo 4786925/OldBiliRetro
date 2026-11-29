@@ -83,11 +83,11 @@ public class ViewConfigurationCompat {
      */
     static final ViewConfigurationVersionImpl IMPL;
     static {
-        if (android.os.Build.VERSION.SDK_INT >= 14) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 14) {
             IMPL = new IcsViewConfigurationVersionImpl();
-        } else if (android.os.Build.VERSION.SDK_INT >= 11) {
+        } else if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 11) {
             IMPL = new HoneycombViewConfigurationVersionImpl();
-        } else if (android.os.Build.VERSION.SDK_INT >= 8) {
+        } else if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 8) {
             IMPL = new FroyoViewConfigurationVersionImpl();
         } else {
             IMPL = new BaseViewConfigurationVersionImpl();

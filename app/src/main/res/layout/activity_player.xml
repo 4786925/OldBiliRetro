@@ -150,7 +150,7 @@
                 android:layout_weight="1"
                 android:layout_marginLeft="6dp"
                 android:max="1000"
-                android:progressDrawable="@drawable/player_progress" />
+                 />
         </LinearLayout>
 
         <!-- 操作按钮：左 播放/弹幕开关/弹幕设置/发弹幕 ·· 右 倍速/清晰度 -->

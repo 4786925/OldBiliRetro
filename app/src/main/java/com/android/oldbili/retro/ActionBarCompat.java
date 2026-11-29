@@ -13,7 +13,7 @@ public final class ActionBarCompat {
     }
 
     public static void setup(Activity activity, boolean showBack) {
-        if (activity == null || android.os.Build.VERSION.SDK_INT < 11) {
+        if (activity == null || com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 11) {
             return;
         }
         try {

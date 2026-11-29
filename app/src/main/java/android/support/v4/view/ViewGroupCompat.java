@@ -125,7 +125,7 @@ public class ViewGroupCompat {
 
     static final ViewGroupCompatImpl IMPL;
     static {
-        final int version = Build.VERSION.SDK_INT;
+        final int version = com.android.oldbili.retro.util.DeviceCompat.sdkInt();
         if (version >= 21) {
             IMPL = new ViewGroupCompatApi21Impl();
         } else if (version >= 18) {

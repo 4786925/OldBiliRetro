@@ -105,7 +105,7 @@ public class MotionEventCompat {
      */
     static final MotionEventVersionImpl IMPL;
     static {
-        if (android.os.Build.VERSION.SDK_INT >= 5) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 5) {
             IMPL = new EclairMotionEventVersionImpl();
         } else {
             IMPL = new BaseMotionEventVersionImpl();

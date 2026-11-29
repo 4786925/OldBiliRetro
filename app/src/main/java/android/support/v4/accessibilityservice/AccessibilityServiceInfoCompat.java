@@ -108,9 +108,9 @@ public class AccessibilityServiceInfoCompat {
     }
 
     static {
-        if (Build.VERSION.SDK_INT >= 18) { // JellyBean MR2
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 18) { // JellyBean MR2
             IMPL = new AccessibilityServiceInfoJellyBeanMr2();
-        } else if (Build.VERSION.SDK_INT >= 14) { // ICS
+        } else if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 14) { // ICS
             IMPL = new AccessibilityServiceInfoIcsImpl();
         } else {
             IMPL = new AccessibilityServiceInfoStubImpl();

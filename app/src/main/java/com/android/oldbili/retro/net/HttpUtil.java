@@ -858,7 +858,7 @@ public class HttpUtil {
 
     /** vc 域 GET：老设备走主域网关隧道，新设备直连 */
     public static String vcGet(String url, boolean withLogin) throws IOException {
-        if (android.os.Build.VERSION.SDK_INT >= 17) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 17) {
             return withLogin ? getWithLogin(url) : get(url);
         }
         return gatewayRequest("GET", url, null, withLogin);
@@ -866,7 +866,7 @@ public class HttpUtil {
 
     /** vc 域 POST（表单）：老设备走主域网关隧道，新设备直连 */
     public static String vcPost(String url, String body, boolean withLogin) throws IOException {
-        if (android.os.Build.VERSION.SDK_INT >= 17) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 17) {
             return withLogin ? postWithLogin(url, body) : post(url, body);
         }
         return gatewayRequest("POST", url, body, withLogin);

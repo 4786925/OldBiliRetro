@@ -276,7 +276,7 @@ public class DownloadManager {
             // （B 站已关闭明文 CDN 口，http 化地址会返回 959，直接放弃）
             java.util.List<String> ordered = new java.util.ArrayList<String>();
             // 先把所有候选规范化为 https 形式（CDN 已拒绝明文 http，会 403）
-            boolean legacyTls = android.os.Build.VERSION.SDK_INT < 9;
+            boolean legacyTls = com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 9;
             for (int i = 0; i < rawCandidates.size(); i++) {
                 // 2.1/2.2 的系统 TLS 太旧，B 站 CDN 的 https 握手会失败：老设备直接用 http 直链
                 String u = legacyTls ? rawCandidates.get(i) : toHttps(rawCandidates.get(i));

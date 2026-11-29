@@ -112,7 +112,7 @@ public class ImageLoader {
         }
         // B 站图床规则：参数追加在原地址（含 .jpg）之后，如 xxx.jpg@320w_200h_1c.webp
         // 安卓4.2 及以下解码 WebP 不稳，退回 jpg 输出
-        String ext = Build.VERSION.SDK_INT < 18 ? "jpg" : "webp";
+        String ext = com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 18 ? "jpg" : "webp";
         return url + "@" + w + "w_" + h + "h_1c." + ext;
     }
 
@@ -125,16 +125,16 @@ public class ImageLoader {
         if (url.indexOf('@') > 0) {
             return url;
         }
-        String ext = Build.VERSION.SDK_INT < 18 ? "jpg" : "webp";
+        String ext = com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 18 ? "jpg" : "webp";
         return url + "@" + size + "w_" + size + "h_1c." + ext;
     }
 
     /** 协议相对地址（//i0.hdslb.com/...）补协议头：新设备 https，老设备 http */
     private static String fixProtocolRelative(String url) {
         if (url.startsWith("//")) {
-            return (Build.VERSION.SDK_INT < 19 ? "http:" : "https:") + url;
+            return (com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 19 ? "http:" : "https:") + url;
         }
-        if (Build.VERSION.SDK_INT >= 28 && url.startsWith("http://")) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 28 && url.startsWith("http://")) {
             // Android 9+ 默认禁止明文 http，升级为 https（图床同址支持）
             return "https://" + url.substring(7);
         }
@@ -147,7 +147,7 @@ public class ImageLoader {
             return null;
         }
         url = fixProtocolRelative(url);
-        if (Build.VERSION.SDK_INT < 19 && url.startsWith("https://")) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 19 && url.startsWith("https://")) {
             return "http://" + url.substring(8);
         }
         return url;

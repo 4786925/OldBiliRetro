@@ -1148,7 +1148,7 @@ public class ViewCompat {
 
     static final ViewCompatImpl IMPL;
     static {
-        final int version = android.os.Build.VERSION.SDK_INT;
+        final int version = com.android.oldbili.retro.util.DeviceCompat.sdkInt();
         if (version >= 21) {
             IMPL = new Api21ViewCompatImpl();
         } else if (version >= 19) {

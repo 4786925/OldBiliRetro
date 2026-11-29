@@ -136,9 +136,9 @@ public class AccessibilityNodeProviderCompat {
     private final Object mProvider;
 
     static {
-        if (Build.VERSION.SDK_INT >= 19) { // KitKat
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 19) { // KitKat
             IMPL = new AccessibilityNodeProviderKitKatImpl();
-        } else if (Build.VERSION.SDK_INT >= 16) { // JellyBean
+        } else if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 16) { // JellyBean
             IMPL = new AccessibilityNodeProviderJellyBeanImpl();
         } else {
             IMPL = new AccessibilityNodeProviderStubImpl();

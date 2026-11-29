@@ -622,7 +622,7 @@ public class VideoApi {
         boolean hasOpenSsl = false;
         // 4.0 及以下的 IJK x86/ARM 库没有可靠的 TLS：优先走 B 站 upos/bilivideo
         // 的明文 http 口，否则 https 会被 ffmpeg 当 tcp:443 打开并在 libijkffmpeg 里崩溃。
-        if (android.os.Build.VERSION.SDK_INT > 15) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() > 15) {
             try {
                 String abi = android.os.Build.CPU_ABI;
                 if (abi != null && (abi.contains("armeabi-v7a") || abi.contains("x86"))) {

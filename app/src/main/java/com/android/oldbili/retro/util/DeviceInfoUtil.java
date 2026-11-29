@@ -11,17 +11,17 @@ import android.view.WindowManager;
 public class DeviceInfoUtil {
 
     public static String getAndroidVersion() {
-        return Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")";
+        return Build.VERSION.RELEASE + " (API " + com.android.oldbili.retro.util.DeviceCompat.sdkInt() + ")";
     }
 
     public static String getDeviceModel() {
-        return Build.MANUFACTURER + " " + Build.MODEL;
+        return com.android.oldbili.retro.util.DeviceCompat.manufacturer() + " " + Build.MODEL;
     }
 
     public static String getCpuAbi() {
         // 全部用反射：SUPPORTED_ABIS(API21) / CPU_ABI2(API8) / CPU_ABI 在旧系统上都可能不存在
         try {
-            if (Build.VERSION.SDK_INT >= 21) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 21) {
                 String[] abis = (String[]) Build.class.getField("SUPPORTED_ABIS").get(null);
                 if (abis != null && abis.length > 0) {
                     StringBuilder sb = new StringBuilder();
@@ -70,7 +70,12 @@ public class DeviceInfoUtil {
         DisplayMetrics dm = new DisplayMetrics();
         WindowManager wm = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
         wm.getDefaultDisplay().getMetrics(dm);
-        return dm.widthPixels + " x " + dm.heightPixels + " (" + dm.densityDpi + "dpi)";
+        int dpi = 160;
+        try {
+            dpi = (Integer) DisplayMetrics.class.getField("densityDpi").get(dm);
+        } catch (Throwable ignored) {
+        }
+        return dm.widthPixels + " x " + dm.heightPixels + " (" + dpi + "dpi)";
     }
 
     public static String getRamInfo() {

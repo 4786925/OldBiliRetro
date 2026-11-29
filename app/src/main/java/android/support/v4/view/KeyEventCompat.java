@@ -163,7 +163,7 @@ public class KeyEventCompat {
      */
     static final KeyEventVersionImpl IMPL;
     static {
-        if (android.os.Build.VERSION.SDK_INT >= 11) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 11) {
             IMPL = new HoneycombKeyEventVersionImpl();
         } else {
             IMPL = new BaseKeyEventVersionImpl();

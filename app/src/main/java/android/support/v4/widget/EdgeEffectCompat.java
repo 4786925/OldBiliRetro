@@ -34,7 +34,7 @@ public class EdgeEffectCompat {
     private static final EdgeEffectImpl IMPL;
 
     static {
-        if (Build.VERSION.SDK_INT >= 14) { // ICS
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 14) { // ICS
             IMPL = new EdgeEffectIcsImpl();
         } else {
             IMPL = new BaseEdgeEffectImpl();

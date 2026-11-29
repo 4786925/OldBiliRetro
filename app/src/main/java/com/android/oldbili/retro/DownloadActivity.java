@@ -412,7 +412,7 @@ public class DownloadActivity extends BaseActivity {
 
     /** 安卓13+ 或写入被收紧时，用系统文件选择器挑下载目录 */
     private void pickDirectory() {
-        if (Build.VERSION.SDK_INT >= 21) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 21) {
             try {
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -452,7 +452,7 @@ public class DownloadActivity extends BaseActivity {
         if (!dir.exists()) {
             dir.mkdirs();
         }
-        if (Build.VERSION.SDK_INT < 24) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 24) {
             try {
                 Intent intent = new Intent(Intent.ACTION_VIEW);
                 intent.setDataAndType(Uri.fromFile(dir), "resource/folder");

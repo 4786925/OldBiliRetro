@@ -103,7 +103,7 @@ public class LoginActivity extends BaseActivity {
     private Bitmap renderQr(String content) {
         // 安卓 2.x 上 zxing 3.x 内部用了 String.isEmpty()（API 9），
         // 直接调用会 NoSuchMethodError，低版本改用工程自带的 Swetake 库。
-        if (android.os.Build.VERSION.SDK_INT < 9) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 9) {
             Bitmap legacy = renderQrLegacy(content);
             if (legacy != null) {
                 return legacy;

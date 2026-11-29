@@ -122,7 +122,7 @@ public class BaseActivity extends Activity {
 
     @Override
     public void setContentView(View view) {
-        if (Build.VERSION.SDK_INT >= 11) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 11) {
             super.setContentView(view);
             setupActionBar();
             com.android.oldbili.retro.util.FontManager.applyTo(view, this);
@@ -133,7 +133,7 @@ public class BaseActivity extends Activity {
 
     @Override
     public void setContentView(View view, ViewGroup.LayoutParams params) {
-        if (Build.VERSION.SDK_INT >= 11) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 11) {
             super.setContentView(view, params);
             setupActionBar();
         } else {

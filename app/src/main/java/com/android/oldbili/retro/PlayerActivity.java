@@ -129,7 +129,7 @@ public class PlayerActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (android.os.Build.VERSION.SDK_INT >= 8) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 8) {
             mAudioFocusListener = AudioFocusCompat.createListener(new AudioFocusCompat.Callback() {
             @Override
                 public void onFocusChange(int change) {
@@ -254,7 +254,7 @@ public class PlayerActivity extends Activity {
         mSurfaceContainer.addView(mSurfaceView, lp);
 
         // 弹幕层
-        if (emulatorRender || com.android.oldbili.retro.util.Sp.getBoolean("set_danmaku_lite", android.os.Build.VERSION.SDK_INT < 10)) {
+        if (emulatorRender || com.android.oldbili.retro.util.Sp.getBoolean("set_danmaku_lite", com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 10)) {
             // 普通 View：和视频 SurfaceView 同属一个 Window，透明背景可正常叠在
             // 视频挖孔上；这是模拟器专用的“视频+弹幕同层合成”方案。
             mSimpleDanmaku = new SimpleDanmakuView(this);
@@ -477,7 +477,7 @@ public class PlayerActivity extends Activity {
                 int fixedW = mVideoWidth;
                 int fixedH = mVideoHeight;
                 // 2.x：Canvas 输出很慢，缩小 Surface 缓冲，让合成器放大，减少 CPU 拷贝
-                if (android.os.Build.VERSION.SDK_INT < 11 && fixedW > 480) {
+                if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 11 && fixedW > 480) {
                     fixedW = 480;
                     fixedH = Math.max(1, mVideoHeight * 480 / mVideoWidth);
                 }
@@ -504,7 +504,7 @@ public class PlayerActivity extends Activity {
 
     private void setIjkOptions(IjkMediaPlayer player) {
         // MediaCodec 是 API 16 才有的，2.x 只能软解
-        boolean hwDecode = mHardwareDecode && android.os.Build.VERSION.SDK_INT >= 16;
+        boolean hwDecode = mHardwareDecode && com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 16;
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec", hwDecode ? 1 : 0);
         // 2.3 以下没有 libOpenSLES，固定走 AudioTrack
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "opensles", 0);
@@ -512,13 +512,13 @@ public class PlayerActivity extends Activity {
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-handle-resolution-change", 1);
         // 2.x 上不主动丢帧，让软件解码按自己的能力出帧；2.3+ 保持原设置
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "framedrop",
-                android.os.Build.VERSION.SDK_INT < 9 ? -1
+                com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 9 ? -1
                         : (Sp.getBoolean(Sp.SET_DECODER_FRAMEDROP, true) ? 4 : -1));
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "start-on-prepared", 1);
         // 变速需要 SoundTouch，否则部分设备 setSpeed 静默无效
         // SoundTouch 变速处理很吃 CPU，2.x 老设备关闭（牺牲变速）
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "soundtouch",
-                android.os.Build.VERSION.SDK_INT < 9 ? 0 : 1);
+                com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 9 ? 0 : 1);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "http-detect-range-support", 1);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "timeout", 15 * 1000 * 1000);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "reconnect", 1);
@@ -599,7 +599,7 @@ public class PlayerActivity extends Activity {
                             defaultQn = com.android.oldbili.retro.util.DeviceCompat.defaultQuality();
                         }
                         // 安卓 2 隐藏 1080P60 及更高：请求上限 1080P
-                        if (android.os.Build.VERSION.SDK_INT < 11 && defaultQn > 80) {
+                        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 11 && defaultQn > 80) {
                             defaultQn = 80;
                         }
                         boolean forceDurl = Sp.getBoolean("force_durl_once", false);
@@ -654,7 +654,7 @@ public class PlayerActivity extends Activity {
                         defaultQn = com.android.oldbili.retro.util.DeviceCompat.defaultQuality();
                     }
                     // 安卓 2 隐藏 1080P60 及更高：请求上限 1080P
-                    if (android.os.Build.VERSION.SDK_INT < 11 && defaultQn > 80) {
+                    if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 11 && defaultQn > 80) {
                         defaultQn = 80;
                     }
                     mCurrentQn = defaultQn;
@@ -730,7 +730,7 @@ public class PlayerActivity extends Activity {
             try {
                 final android.content.Intent ext = new android.content.Intent(
                         "com.android.oldbili.retro.externalplayer.PLAY");
-                ext.setPackage("com.android.oldbili.retro.externalplayer");
+                ext.setClassName("com.android.oldbili.retro.externalplayer", "com.android.oldbili.retro.externalplayer.MainActivity");
                 if (url.startsWith("http")) {
                     ext.putExtra("url", url);
                     ext.putExtra("headers", buildCdnHeaders());
@@ -744,7 +744,7 @@ public class PlayerActivity extends Activity {
                 }
                 final long handoffCid = com.android.oldbili.retro.api.VideoApi.getCurrentCid();
                 android.util.Log.i("OBRPlayer", "ext handoff cid=" + handoffCid
-                        + " dm=" + mDanmakuEnabled + " pkg=" + ext.getPackage());
+                        + " dm=" + mDanmakuEnabled);
                 if (mDanmakuEnabled && handoffCid > 0) {
                     new Thread(new Runnable() {
                         @Override
@@ -888,7 +888,7 @@ public class PlayerActivity extends Activity {
                     android.util.Log.i("Player", "音轨候选[" + index + "] prepared OK");
                     mAudioReady = true;
                     try {
-                        if (android.os.Build.VERSION.SDK_INT >= 8) {
+                        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 8) {
                         AudioFocusCompat.request(PlayerActivity.this, mAudioFocusListener);
                     }
                     } catch (Exception ignored) {
@@ -917,7 +917,7 @@ public class PlayerActivity extends Activity {
                 }
             });
             // 带 UA/Referer/Cookie 头（B 站 CDN 防盗链校验）；老系统用无头版
-            if (android.os.Build.VERSION.SDK_INT >= 14) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 14) {
                 java.util.Map<String, String> headers = new java.util.HashMap<String, String>();
                 headers.put("User-Agent", HttpUtil.USER_AGENT);
                 headers.put("Referer", "https://www.bilibili.com/");
@@ -947,7 +947,7 @@ public class PlayerActivity extends Activity {
                 android.media.AudioManager am =
                         (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
                 if (am != null) {
-                    if (android.os.Build.VERSION.SDK_INT >= 8) {
+                    if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 8) {
                     AudioFocusCompat.abandon(PlayerActivity.this, mAudioFocusListener);
                 }
                 }
@@ -1398,7 +1398,7 @@ public class PlayerActivity extends Activity {
         // DASH（默认）：360/480/720/1080/1080P60/2K（安卓 2 隐藏 1080P60 及更高）
         // MP4：单流档位 360/480/720/1080（番剧单流只有 360/720，由服务端自动降级）
         boolean mp4 = "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "dash"));
-        boolean ancient = android.os.Build.VERSION.SDK_INT < 11;
+        boolean ancient = com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 11;
         final java.util.List<Integer> list = new java.util.ArrayList<Integer>();
         list.add(16);
         list.add(32);

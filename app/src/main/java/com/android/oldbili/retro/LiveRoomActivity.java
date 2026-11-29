@@ -51,7 +51,7 @@ public class LiveRoomActivity extends BaseActivity {
         // 弹幕层：盖在界面上方（播放时在 PlayerActivity 内）
         final FrameLayout root = (FrameLayout) findViewById(android.R.id.content);
         // 4.0+ 用 TextureView 硬件加速绘制（60fps）；2.3 用 SurfaceView
-        if (android.os.Build.VERSION.SDK_INT >= 14) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 14) {
             mDanmakuView = new master.flame.danmaku.ui.widget.DanmakuTextureView(this);
             // TextureView 不支持背景 drawable
         } else {

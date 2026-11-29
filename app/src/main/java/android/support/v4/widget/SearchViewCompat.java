@@ -252,9 +252,9 @@ public class SearchViewCompat {
     private static final SearchViewCompatImpl IMPL;
 
     static {
-        if (Build.VERSION.SDK_INT >= 14) { // ICS
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 14) { // ICS
             IMPL = new SearchViewCompatIcsImpl();
-        } else if (Build.VERSION.SDK_INT >= 11) { // Honeycomb
+        } else if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 11) { // Honeycomb
             IMPL = new SearchViewCompatHoneycombImpl();
         } else {
             IMPL = new SearchViewCompatStubImpl();

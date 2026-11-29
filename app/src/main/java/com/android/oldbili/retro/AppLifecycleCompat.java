@@ -15,7 +15,7 @@ public final class AppLifecycleCompat {
     }
 
     public static void register(Application app) {
-        if (Build.VERSION.SDK_INT < 14) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 14) {
             return;
         }
         try {

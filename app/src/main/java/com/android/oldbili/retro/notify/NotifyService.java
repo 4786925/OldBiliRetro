@@ -48,7 +48,7 @@ public class NotifyService extends Service {
             }
             Intent intent = new Intent(ctx, NotifyService.class);
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= 23) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 23) {
                 flags |= 0x04000000; // FLAG_IMMUTABLE
             }
             PendingIntent pi = PendingIntent.getService(ctx, 0, intent, flags);
@@ -63,7 +63,7 @@ public class NotifyService extends Service {
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             Intent intent = new Intent(ctx, NotifyService.class);
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= 23) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 23) {
                 flags |= 0x04000000;
             }
             PendingIntent pi = PendingIntent.getService(ctx, 0, intent, flags);
@@ -193,20 +193,20 @@ public class NotifyService extends Service {
             Intent intent = new Intent(this, MainActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= 23) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 23) {
                 flags |= 0x04000000;
             }
             PendingIntent pi = PendingIntent.getActivity(this, NOTIFY_ID, intent, flags);
 
             Notification n;
-            if (Build.VERSION.SDK_INT >= 16) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 16) {
                 Notification.Builder b = new Notification.Builder(this)
                         .setSmallIcon(android.R.drawable.stat_notify_chat)
                         .setContentTitle(title)
                         .setContentText(text)
                         .setAutoCancel(true)
                         .setContentIntent(pi);
-                if (Build.VERSION.SDK_INT >= 26) {
+                if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 26) {
                     createChannel(nm);
                     try {
                         b.getClass().getMethod("setChannel", String.class)

@@ -36,7 +36,7 @@ public class OldBiliApp extends Application {
     public void onCreate() {
         super.onCreate();
         // 老设备经常没有 IPv6 路由，强制 IPv4
-        if (android.os.Build.VERSION.SDK_INT < 9) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 9) {
             try {
                 System.setProperty("java.net.preferIPv4Stack", "true");
                 System.setProperty("java.net.preferIPv6Addresses", "false");
@@ -47,7 +47,7 @@ public class OldBiliApp extends Application {
         Sp.init(this);
         try {
             if (getPackageName().endsWith(".legacy")
-                    || android.os.Build.VERSION.SDK_INT < 9) {
+                    || com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 9) {
                 com.android.oldbili.retro.util.PlaybackCacheUtil.cleanup(this);
             }
         } catch (Throwable ignored) {
@@ -59,7 +59,7 @@ public class OldBiliApp extends Application {
         // 预热 UA 与 Cookie 静态块
         HttpUtil.TAG.length();
         notifyLastCrash();
-        if (android.os.Build.VERSION.SDK_INT >= 14) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 14) {
             registerFontCallbacks();
         }
     }
@@ -90,7 +90,6 @@ public class OldBiliApp extends Application {
 
         private float mBaseDensity = -1;
         private float mBaseScaled = -1;
-        private int mBaseDpi = -1;
 
         public ScaleContext(Context base) {
             super(base);
@@ -99,14 +98,13 @@ public class OldBiliApp extends Application {
         @Override
         public Resources getResources() {
             Resources res = super.getResources();
-            if (res == null) {
-                return null;
+            if (res == null || com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 4) {
+                return res;
             }
             DisplayMetrics dm = res.getDisplayMetrics();
             if (mBaseDensity < 0) {
                 mBaseDensity = dm.density;
                 mBaseScaled = dm.scaledDensity;
-                mBaseDpi = dm.densityDpi;
             }
             float scale = Sp.getFloat(Sp.UI_SCALE, 1.0f);
             if (scale <= 0.1f) {
@@ -115,24 +113,46 @@ public class OldBiliApp extends Application {
             if (Math.abs(scale - 1.0f) < 0.001f) {
                 return res;
             }
-            Configuration config = new Configuration(res.getConfiguration());
-            DisplayMetrics newDm = new DisplayMetrics();
-            newDm.setTo(dm);
-            newDm.density = mBaseDensity * scale;
-            newDm.scaledDensity = mBaseScaled * scale;
-            newDm.densityDpi = mBaseDpi;
-            try {
-                return new Resources(res.getAssets(), newDm, config);
-            } catch (Exception e) {
-                return res;
-            }
+            Resources scaled = ScaleHelper.create(res, mBaseDensity * scale,
+                    mBaseScaled * scale);
+            return scaled != null ? scaled : res;
         }
     }
 
-
+    /** densityDpi 是 API4 才有的字段，单独放在这里，API3 不会加载本类。 */
+    private static class ScaleHelper {
+        static Resources create(Resources base, float density, float scaledDensity) {
+            try {
+                DisplayMetrics nd = new DisplayMetrics();
+                nd.setTo(base.getDisplayMetrics());
+                nd.density = density;
+                nd.scaledDensity = scaledDensity;
+                nd.densityDpi = base.getDisplayMetrics().densityDpi;
+                Configuration cfg = new Configuration(base.getConfiguration());
+                java.lang.reflect.Constructor<Resources> c = Resources.class.getConstructor(
+                        android.content.res.AssetManager.class, DisplayMetrics.class,
+                        Configuration.class);
+                return c.newInstance(base.getAssets(), nd, cfg);
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+    }
 
     /** 给所有 Activity 装上字体（含 PreferenceActivity / 播放器） */
     private void registerFontCallbacks() {
         AppLifecycleCompat.register(this);
     }
+    /** API3 没有 Resources(AssetManager, DisplayMetrics, Configuration) 公开构造，反射创建。 */
+    private static Resources createScaledResources(Resources base, DisplayMetrics dm,
+                                                   Configuration cfg) {
+        try {
+            java.lang.reflect.Constructor<Resources> c = Resources.class.getConstructor(
+                    android.content.res.AssetManager.class, DisplayMetrics.class, Configuration.class);
+            return c.newInstance(base.getAssets(), dm, cfg);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
 }

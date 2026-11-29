@@ -16,7 +16,7 @@ public class ClipboardCompat {
             return false;
         }
         try {
-            if (Build.VERSION.SDK_INT >= 11) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 11) {
                 android.content.ClipboardManager cm = (android.content.ClipboardManager)
                         context.getSystemService(Context.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("text", text));

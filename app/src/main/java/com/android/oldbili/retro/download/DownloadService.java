@@ -91,7 +91,7 @@ public class DownloadService extends Service {
         String text = task != null ? task.title : "正在下载…";
 
         // 安卓3.0+ 用 Notification.Builder；2.x 用老式通知（setLatestEventInfo）
-        if (Build.VERSION.SDK_INT >= 11) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 11) {
             Notification.Builder builder = new Notification.Builder(this)
                     .setSmallIcon(R.drawable.ic_download)
                     .setContentTitle(title)
@@ -102,7 +102,7 @@ public class DownloadService extends Service {
                 builder.setProgress(100, task.percent(), false);
             }
             // 安卓8+ 必须挂通知渠道。compileSdk 停在 23，渠道用反射创建，保持老工具链干净
-            if (Build.VERSION.SDK_INT >= 26) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 26) {
                 try {
                     NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                     Class<?> channelClass = Class.forName("android.app.NotificationChannel");

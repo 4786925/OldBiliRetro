@@ -292,9 +292,9 @@ public class AccessibilityDelegateCompat {
     private static final Object DEFAULT_DELEGATE;
 
     static {
-        if (Build.VERSION.SDK_INT >= 16) { // JellyBean
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 16) { // JellyBean
             IMPL = new AccessibilityDelegateJellyBeanImpl();
-        } else if (Build.VERSION.SDK_INT >= 14) { // ICS
+        } else if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 14) { // ICS
             IMPL = new AccessibilityDelegateIcsImpl();
         } else {
             IMPL = new AccessibilityDelegateStubImpl();

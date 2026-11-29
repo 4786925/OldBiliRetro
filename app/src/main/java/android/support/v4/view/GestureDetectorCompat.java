@@ -512,7 +512,7 @@ public class GestureDetectorCompat {
      * @param handler the handler that will be used for posting deferred messages
      */
     public GestureDetectorCompat(Context context, OnGestureListener listener, Handler handler) {
-        if (Build.VERSION.SDK_INT > 17) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() > 17) {
             mImpl = new GestureDetectorCompatImplJellybeanMr2(context, listener, handler);
         } else {
             mImpl = new GestureDetectorCompatImplBase(context, listener, handler);

@@ -536,7 +536,7 @@ public class ListHolders {
         /** 复制文本（兼容 API 11 前后的剪贴板 API） */
         static void copyToClipboard(android.content.Context ctx, String s) {
             try {
-                if (android.os.Build.VERSION.SDK_INT >= 11) {
+                if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 11) {
                     android.content.ClipboardManager cm =
                             (android.content.ClipboardManager)
                                     ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
@@ -659,7 +659,7 @@ public class ListHolders {
             return "";
         }
         // 安卓4.1 之前系统没有 emoji 字形，替换了全是方框；老设备直接显示表情代码原文
-        if (android.os.Build.VERSION.SDK_INT < 17) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 17) {
             return text;
         }
         for (int i = 0; i < EMOJI_MAP.length; i++) {

@@ -55,7 +55,7 @@ public class PopupMenuCompat {
      */
     static final PopupMenuImpl IMPL;
     static {
-        final int version = android.os.Build.VERSION.SDK_INT;
+        final int version = com.android.oldbili.retro.util.DeviceCompat.sdkInt();
         if (version >= 19) {
             IMPL = new KitKatPopupMenuImpl();
         } else {

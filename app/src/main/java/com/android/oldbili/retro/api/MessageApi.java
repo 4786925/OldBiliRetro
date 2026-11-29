@@ -195,7 +195,7 @@ public class MessageApi {
         if (todo.isEmpty()) {
             return;
         }
-        int threads = android.os.Build.VERSION.SDK_INT <= 10 ? 2 : 8;
+        int threads = com.android.oldbili.retro.util.DeviceCompat.sdkInt() <= 10 ? 2 : 8;
         final java.util.concurrent.ExecutorService pool =
                 java.util.concurrent.Executors.newFixedThreadPool(threads);
         final java.util.concurrent.CountDownLatch latch =

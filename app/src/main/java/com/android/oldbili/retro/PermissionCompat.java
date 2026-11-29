@@ -12,7 +12,7 @@ public final class PermissionCompat {
 
     public static boolean has(Activity activity, String permission) {
         if (activity == null || permission == null
-                || android.os.Build.VERSION.SDK_INT < 23) {
+                || com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 23) {
             return true;
         }
         try {
@@ -25,7 +25,7 @@ public final class PermissionCompat {
 
     public static void request(Activity activity, String[] permissions, int requestCode) {
         if (activity == null || permissions == null
-                || android.os.Build.VERSION.SDK_INT < 23) {
+                || com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 23) {
             return;
         }
         try {

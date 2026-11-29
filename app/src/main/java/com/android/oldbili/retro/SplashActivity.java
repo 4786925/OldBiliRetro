@@ -30,7 +30,7 @@ public class SplashActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         setShowBack(false);
         if (getPackageName().endsWith(".legacy")
-                && android.os.Build.VERSION.SDK_INT >= 9) {
+                && com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 9) {
             new android.app.AlertDialog.Builder(this)
                     .setTitle("不支持的版本")
                     .setMessage("legacy版本不支持安卓2.3及以上使用")

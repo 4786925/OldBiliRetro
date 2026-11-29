@@ -72,9 +72,9 @@ public class CardView extends FrameLayout implements CardViewDelegate {
     private static final CardViewImpl IMPL;
 
     static {
-        if (Build.VERSION.SDK_INT >= 21) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 21) {
             IMPL = new CardViewApi21();
-        } else if (Build.VERSION.SDK_INT >= 17) {
+        } else if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 17) {
             IMPL = new CardViewJellybeanMr1();
         } else {
             IMPL = new CardViewEclairMr1();

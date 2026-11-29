@@ -95,8 +95,8 @@ public class RecyclerView extends ViewGroup {
      * traverses itemView and invalidates display list for each ViewGroup that matches this
      * criteria.
      */
-    private static final boolean FORCE_INVALIDATE_DISPLAY_LIST = Build.VERSION.SDK_INT == 19 ||
-            Build.VERSION.SDK_INT == 20;
+    private static final boolean FORCE_INVALIDATE_DISPLAY_LIST = com.android.oldbili.retro.util.DeviceCompat.sdkInt() == 19 ||
+            com.android.oldbili.retro.util.DeviceCompat.sdkInt() == 20;
 
     private static final boolean DISPATCH_TEMP_DETACH = false;
     public static final int HORIZONTAL = 0;
@@ -269,7 +269,7 @@ public class RecyclerView extends ViewGroup {
     public RecyclerView(Context context, AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
 
-        final int version = Build.VERSION.SDK_INT;
+        final int version = com.android.oldbili.retro.util.DeviceCompat.sdkInt();
         mPostUpdatesOnAnimation = version >= 16;
 
         final ViewConfiguration vc = ViewConfiguration.get(context);

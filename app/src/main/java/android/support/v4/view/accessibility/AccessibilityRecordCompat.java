@@ -503,11 +503,11 @@ public class AccessibilityRecordCompat {
     }
 
     static {
-        if (Build.VERSION.SDK_INT >= 16) { // JellyBean
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 16) { // JellyBean
             IMPL = new AccessibilityRecordJellyBeanImpl();
-        } else if (Build.VERSION.SDK_INT >= 15) {  // ICS MR1
+        } else if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 15) {  // ICS MR1
             IMPL = new AccessibilityRecordIcsMr1Impl();
-        } else if (Build.VERSION.SDK_INT >= 14) { // ICS
+        } else if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 14) { // ICS
             IMPL = new AccessibilityRecordIcsImpl();
         } else {
             IMPL = new AccessibilityRecordStubImpl();

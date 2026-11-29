@@ -1120,15 +1120,15 @@ public class AccessibilityNodeInfoCompat {
     }
 
     static {
-        if (Build.VERSION.SDK_INT >= 21) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 21) {
             IMPL = new AccessibilityNodeInfoApi21Impl();
-        } else if (Build.VERSION.SDK_INT >= 19) { // KitKat
+        } else if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 19) { // KitKat
             IMPL = new AccessibilityNodeInfoKitKatImpl();
-        } else if (Build.VERSION.SDK_INT >= 18) { // JellyBean MR2
+        } else if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 18) { // JellyBean MR2
             IMPL = new AccessibilityNodeInfoJellybeanMr2Impl();
-        } else if (Build.VERSION.SDK_INT >= 16) { // JellyBean
+        } else if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 16) { // JellyBean
             IMPL = new AccessibilityNodeInfoJellybeanImpl();
-        } else if (Build.VERSION.SDK_INT >= 14) { // ICS
+        } else if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 14) { // ICS
             IMPL = new AccessibilityNodeInfoIcsImpl();
         } else {
             IMPL = new AccessibilityNodeInfoStubImpl();

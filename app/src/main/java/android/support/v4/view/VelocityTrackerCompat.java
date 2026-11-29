@@ -64,7 +64,7 @@ public class VelocityTrackerCompat {
      */
     static final VelocityTrackerVersionImpl IMPL;
     static {
-        if (android.os.Build.VERSION.SDK_INT >= 11) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 11) {
             IMPL = new HoneycombVelocityTrackerVersionImpl();
         } else {
             IMPL = new BaseVelocityTrackerVersionImpl();

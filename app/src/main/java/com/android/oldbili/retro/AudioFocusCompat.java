@@ -15,7 +15,7 @@ public class AudioFocusCompat {
     }
 
     public static Object createListener(final Callback callback) {
-        if (android.os.Build.VERSION.SDK_INT < 8) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 8) {
             return null;
         }
         return new AudioManager.OnAudioFocusChangeListener() {
@@ -29,7 +29,7 @@ public class AudioFocusCompat {
     }
 
     public static void request(Context context, Object listener) {
-        if (listener == null || android.os.Build.VERSION.SDK_INT < 8) {
+        if (listener == null || com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 8) {
             return;
         }
         try {
@@ -43,7 +43,7 @@ public class AudioFocusCompat {
     }
 
     public static void abandon(Context context, Object listener) {
-        if (listener == null || android.os.Build.VERSION.SDK_INT < 8) {
+        if (listener == null || com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 8) {
             return;
         }
         try {

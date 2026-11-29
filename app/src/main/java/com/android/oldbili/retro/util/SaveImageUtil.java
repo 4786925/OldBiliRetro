@@ -28,7 +28,7 @@ public class SaveImageUtil {
                 return false;
             }
             String name = "OldBiliRetro_" + System.currentTimeMillis() + ".jpg";
-            if (Build.VERSION.SDK_INT >= 29) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 29) {
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.Images.Media.DISPLAY_NAME, name);
                 values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");

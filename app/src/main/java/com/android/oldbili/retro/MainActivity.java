@@ -39,7 +39,7 @@ public class MainActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (getPackageName().endsWith(".legacy")
-                && android.os.Build.VERSION.SDK_INT >= 9) {
+                && com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 9) {
             new AlertDialog.Builder(this)
                     .setTitle("不支持的版本")
                     .setMessage("legacy版本不支持安卓2.3及以上使用")
@@ -219,7 +219,7 @@ public class MainActivity extends BaseActivity {
             // 打开应用时立刻检查一次（等同于立刻收到提醒）
             startService(new android.content.Intent(this,
                     com.android.oldbili.retro.notify.NotifyService.class));
-            if (android.os.Build.VERSION.SDK_INT >= 33) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 33) {
                 boolean asked = com.android.oldbili.retro.util.Sp.getBoolean("notify_asked", false);
                 if (!asked) {
                     com.android.oldbili.retro.util.Sp.putBoolean("notify_asked", true);

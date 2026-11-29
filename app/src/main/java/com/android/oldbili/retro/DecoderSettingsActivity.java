@@ -76,7 +76,7 @@ public class DecoderSettingsActivity extends BaseActivity {
         checkBox.setChecked(Sp.getBoolean(key, def));
         // 安卓4.1以下系统默认 padding 已含按钮预留，覆盖会把文字压到开关上；
         // 只在 4.1+ 手动加边距
-        if (android.os.Build.VERSION.SDK_INT >= 16) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 16) {
             checkBox.setPadding(DensityUtil.dp2px(this, 14), DensityUtil.dp2px(this, 10),
                     DensityUtil.dp2px(this, 14), DensityUtil.dp2px(this, 10));
         }

@@ -20,7 +20,7 @@ public class DeviceCompat {
             return;
         }
         sInited = true;
-        boolean ancient = Build.VERSION.SDK_INT < 11;
+        boolean ancient = sdkInt() < 11;
         if (ancient) {
             Sp.putBoolean(Sp.LOW_IMAGE_MODE, true);
             Sp.putBoolean(Sp.LOW_END_MODE, true);
@@ -29,7 +29,7 @@ public class DeviceCompat {
 
     /** 是否安卓 2（2.0~2.3.7，SDK<11） */
     public static boolean isAncient() {
-        return Build.VERSION.SDK_INT < 11;
+        return sdkInt() < 11;
     }
 
     /** 低端/老机模式（安卓 2 自动开启） */
@@ -45,7 +45,7 @@ public class DeviceCompat {
 
     /** 按安卓版本给默认清晰度（用户未手动设置时使用）——播放只保留 360P/720P */
     public static int defaultQuality() {
-        int sdk = Build.VERSION.SDK_INT;
+        int sdk = sdkInt();
         if (sdk < 9) {
             return 6;    // 2.1/2.2：240P，解码压力小很多
         }
@@ -54,4 +54,31 @@ public class DeviceCompat {
         }
         return 64;       // 5.0+：720P（480P 已移除，720P 不可用时服务器自动降到 360P）
     }
+
+    /** Android 1.5(API3) 没有 sdkInt()，用反射兼容。 */
+    public static int sdkInt() {
+        try {
+            java.lang.reflect.Field f = android.os.Build.VERSION.class.getField("SDK_INT");
+            return f.getInt(null);
+        } catch (Throwable ignored) {
+        }
+        try {
+            return Integer.parseInt(android.os.Build.VERSION.SDK);
+        } catch (Throwable ignored) {
+            return 3;
+        }
+    }
+
+
+    /** API4 才有 Build.MANUFACTURER，反射读取，API3 返回 unknown。 */
+    public static String manufacturer() {
+        try {
+            java.lang.reflect.Field f = android.os.Build.class.getField("MANUFACTURER");
+            Object v = f.get(null);
+            return v == null ? "unknown" : v.toString();
+        } catch (Throwable ignored) {
+            return "unknown";
+        }
+    }
+
 }

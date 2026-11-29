@@ -122,7 +122,7 @@ public class AccessibilityManagerCompat {
     }
 
     static {
-        if (Build.VERSION.SDK_INT >= 14) { // ICS
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 14) { // ICS
             IMPL = new AccessibilityManagerIcsImpl();
         } else {
             IMPL = new AccessibilityManagerStubImpl();

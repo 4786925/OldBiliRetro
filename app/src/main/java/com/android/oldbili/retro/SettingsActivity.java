@@ -80,7 +80,7 @@ public class SettingsActivity extends PreferenceActivity {
         // 2.3 以下：缓存播放开关（2.3+ 点击只提示）
         Preference cachePref = findPreference(Sp.SET_PLAYBACK_CACHE);
         if (cachePref != null) {
-            if (Build.VERSION.SDK_INT >= 9) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 9) {
                 cachePref.setSummary("此设置专为安卓 2.3 以下准备");
                 cachePref.setOnPreferenceClickListener(
                         new Preference.OnPreferenceClickListener() {
@@ -213,7 +213,7 @@ public class SettingsActivity extends PreferenceActivity {
                 });
 
         // 安卓 2：默认清晰度只给到 1080P（隐藏 1080P60/2K）
-        if (Build.VERSION.SDK_INT < 11) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 11) {
             try {
                 android.preference.ListPreference q =
                         (android.preference.ListPreference) findPreference("set_default_quality");
@@ -593,7 +593,7 @@ public class SettingsActivity extends PreferenceActivity {
     }
 
     private void pickDownloadDir() {
-        if (Build.VERSION.SDK_INT >= 21) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 21) {
             try {
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -660,7 +660,7 @@ public class SettingsActivity extends PreferenceActivity {
             intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
                     | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
             int flags = android.app.PendingIntent.FLAG_CANCEL_CURRENT;
-            if (android.os.Build.VERSION.SDK_INT >= 23) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 23) {
                 flags |= 0x04000000; // FLAG_IMMUTABLE
             }
             android.app.PendingIntent pi = android.app.PendingIntent.getActivity(
@@ -722,7 +722,7 @@ public class SettingsActivity extends PreferenceActivity {
     /** 安卓 13+ 申请通知权限；低版本直接提示已开启 */
     private void requestNotifyPermission() {
         try {
-            if (android.os.Build.VERSION.SDK_INT >= 33) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 33) {
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1001);
             } else {
                 toast("当前系统无需单独授权，去系统设置里确认通知未被关闭即可");
@@ -734,7 +734,7 @@ public class SettingsActivity extends PreferenceActivity {
     private void updateNotifyPermissionSummary(android.preference.Preference pref) {
         try {
             String state = "点此查看";
-            if (android.os.Build.VERSION.SDK_INT >= 24) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 24) {
                 try {
                     android.app.NotificationManager nm =
                             (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);

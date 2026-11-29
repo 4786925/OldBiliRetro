@@ -130,7 +130,7 @@ public class TlsSocketFactoryCompat extends SSLSocketFactory {
     public Socket createSocket(String host, int port) throws IOException {
         // 老系统（2.1/2.2）默认会先连 IPv6，很多老设备没有 IPv6 路由，
         // 会直接报 “No route to host”，这里强制走 IPv4 再套 TLS。
-        if (android.os.Build.VERSION.SDK_INT < 9) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 9) {
             try {
                 InetAddress ipv4 = firstIpv4(host);
                 if (ipv4 != null) {

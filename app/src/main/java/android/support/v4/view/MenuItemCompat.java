@@ -244,7 +244,7 @@ public class MenuItemCompat {
      */
     static final MenuVersionImpl IMPL;
     static {
-        final int version = android.os.Build.VERSION.SDK_INT;
+        final int version = com.android.oldbili.retro.util.DeviceCompat.sdkInt();
         if (version >= 14) {
             IMPL = new IcsMenuVersionImpl();
         } else if (version >= 11) {

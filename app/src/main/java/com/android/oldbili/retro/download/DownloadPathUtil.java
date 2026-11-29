@@ -256,7 +256,7 @@ public class DownloadPathUtil {
     /** 解析当前下载目录 */
     public static Folder resolve(Context context) {
         String saved = Sp.getString(Sp.SET_DOWNLOAD_DIR, "");
-        if (saved != null && saved.startsWith("saf:") && Build.VERSION.SDK_INT >= 21) {
+        if (saved != null && saved.startsWith("saf:") && com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 21) {
             try {
                 Uri tree = Uri.parse(saved.substring(4));
                 context.getContentResolver().takePersistableUriPermission(tree,
@@ -278,7 +278,7 @@ public class DownloadPathUtil {
     /** 公共下载文件夹里的子目录：Download/OldBiliRetro */
     public static File getPublicDownloadsDir() {
         // getExternalStoragePublicDirectory 是安卓2.2+的接口，更老的设备直接拼路径
-        if (Build.VERSION.SDK_INT >= 8) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 8) {
             return new File(new File(Environment.getExternalStorageDirectory(), "Download"),
                     "OldBiliRetro");
         }
@@ -288,7 +288,7 @@ public class DownloadPathUtil {
     /** 应用私有下载目录（兜底） */
     public static AppFolder getAppFallbackFolder(Context context) {
         File base;
-        if (Build.VERSION.SDK_INT >= 8) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 8) {
             base = context.getExternalFilesDir(null);
         } else {
             base = null;

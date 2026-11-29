@@ -40,7 +40,7 @@ public class DownloadNotifier {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= 23) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 23) {
                 flags |= 0x04000000; // FLAG_IMMUTABLE
             }
             int id = sNextId++;
@@ -51,14 +51,14 @@ public class DownloadNotifier {
                     ? task.title : task.fileName;
 
             Notification n;
-            if (Build.VERSION.SDK_INT >= 16) {
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 16) {
                 Notification.Builder b = new Notification.Builder(ctx)
                         .setSmallIcon(android.R.drawable.stat_sys_download_done)
                         .setContentTitle(title)
                         .setContentText(text)
                         .setAutoCancel(true)
                         .setContentIntent(pi);
-                if (Build.VERSION.SDK_INT >= 26) {
+                if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 26) {
                     createChannel(nm);
                     try {
                         b.getClass().getMethod("setChannel", String.class)

@@ -251,7 +251,7 @@ public class ScrollerCompat {
     }
 
     ScrollerCompat(Context context, Interpolator interpolator) {
-        this(Build.VERSION.SDK_INT, context, interpolator);
+        this(com.android.oldbili.retro.util.DeviceCompat.sdkInt(), context, interpolator);
 
     }
 

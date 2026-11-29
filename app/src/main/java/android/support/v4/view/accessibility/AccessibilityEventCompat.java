@@ -70,7 +70,7 @@ public class AccessibilityEventCompat {
     private final static AccessibilityEventVersionImpl IMPL;
 
     static {
-        if (Build.VERSION.SDK_INT >= 14) { // ICS
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 14) { // ICS
             IMPL = new AccessibilityEventIcsImpl();
         } else {
             IMPL = new AccessibilityEventStubImpl();
