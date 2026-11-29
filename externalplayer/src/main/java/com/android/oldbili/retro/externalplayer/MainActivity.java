@@ -236,12 +236,15 @@ public class MainActivity extends Activity {
                         return true;
                     }
                 });
-        mController.setOnTouchListener(new View.OnTouchListener() {
+        View.OnTouchListener gestureTouch = new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, android.view.MotionEvent event) {
                 return mGesture.onTouchEvent(event);
             }
-        });
+        };
+        // 控制栏隐藏后 controller 不可见，事件落到根布局上，保证再点一次能恢复两栏
+        mController.setOnTouchListener(gestureTouch);
+        findViewById(R.id.player_root).setOnTouchListener(gestureTouch);
         mSource = resolveSource();
         if (mSource == null || mSource.length() == 0) {
             mStatus.setText("没有要播放的视频\n\n可以在文件管理器里选择视频，或用 OldBiliRetro 打开");
