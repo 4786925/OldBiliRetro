@@ -39,7 +39,11 @@ public class ClipboardCompat {
         }
         final android.widget.TextView tv = new android.widget.TextView(activity);
         tv.setPadding(24, 24, 24, 24);
-        tv.setTextIsSelectable(true);
+        try {
+            android.widget.TextView.class.getMethod("setTextIsSelectable",
+                    boolean.class).invoke(tv, true);
+        } catch (Throwable ignored) {
+        }
         tv.setText(text);
         tv.setTextColor(0xFFFFFFFF);
         new android.app.AlertDialog.Builder(activity)
