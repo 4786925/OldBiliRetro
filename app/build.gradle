@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId "com.android.oldbili.retro"
-        minSdkVersion 3          // Android 1.5（API 3），目标覆盖 HTC Hero 等老设备
+        minSdkVersion 4          // Android 1.6（API 4），放弃 1.5
         targetSdkVersion 26      // Android 16 亦要求目标版本 >= 24，26 保安装
         versionCode 9
         versionName "1.0.6 fix"
@@ -43,7 +43,7 @@ android {
         }
         legacy {
             dimension "sdk"
-            minSdkVersion 3
+            minSdkVersion 4
             applicationIdSuffix ".legacy"
             versionNameSuffix " legacy"
         }
