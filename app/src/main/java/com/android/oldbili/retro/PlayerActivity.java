@@ -1410,7 +1410,7 @@ public class PlayerActivity extends Activity {
                         try {
                             if (!mAudioPlayer.isPlaying()) {
                                 mAudioStallChecks++;
-                                if (mAudioStallChecks <= 3) {
+                                if (mAudioStallChecks >= 2 && mAudioStallChecks <= 3) {
                                     long vpos = mPlayer.getCurrentPosition();
                                     mAudioPlayer.seekTo((int) vpos);
                                     mAudioPlayer.start();
@@ -1425,9 +1425,9 @@ public class PlayerActivity extends Activity {
                     if (mAudioPlayer != null) {
                         try {
                             long now = System.currentTimeMillis();
-                            if (now - mLastAudioSync >= 6000 && mAudioPlayer.isPlaying()) {
+                            if (now - mLastAudioSync >= 15000 && mAudioPlayer.isPlaying()) {
                                 long apos = mAudioPlayer.getCurrentPosition();
-                                if (apos - pos > 400 || pos - apos > 1500) {
+                                if (Math.abs(apos - pos) > 2000) {
                                     mLastAudioSync = now;
                                     mAudioPlayer.seekTo((int) pos);
                                 }
