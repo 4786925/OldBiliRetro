@@ -180,11 +180,31 @@ public class MessageActivity extends BaseActivity {
                         @Override
                         public void run() {
                             toast("消息加载失败");
+                            if (e.getMessage() != null
+                                    && (e.getMessage().contains("风控") || e.getMessage().contains("冷却"))) {
+                                scheduleRiskRetry(false);
+                            }
                         }
                     });
                 }
             }
         }).start();
+    }
+
+    /** 风控冷却后自动重试一次 */
+    private void scheduleRiskRetry(final boolean earlier) {
+        android.widget.Toast.makeText(this, "被B站风控，60秒后自动重试",
+                android.widget.Toast.LENGTH_SHORT).show();
+        new android.os.Handler(getMainLooper()).postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (earlier) {
+                    loadEarlier();
+                } else {
+                    loadMessages();
+                }
+            }
+        }, 61000L);
     }
 
     /** 加载更早消息，插入顶部并保持视口位置 */
@@ -231,6 +251,10 @@ public class MessageActivity extends BaseActivity {
                         @Override
                         public void run() {
                             mLoadingEarlier = false;
+                            if (e.getMessage() != null
+                                    && (e.getMessage().contains("风控") || e.getMessage().contains("冷却"))) {
+                                scheduleRiskRetry(true);
+                            }
                         }
                     });
                 }
