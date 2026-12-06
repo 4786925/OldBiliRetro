@@ -309,6 +309,18 @@ public class HttpUtil {
 
     private static long sLastBuvidInvalidate;
 
+    private static long sRiskUntilMs;
+
+    /** 风控冷却：60s 内不再请求同类接口 */
+    public static void markRisk() {
+        sRiskUntilMs = System.currentTimeMillis() + 60000L;
+    }
+
+    public static boolean inRiskCooldown() {
+        return System.currentTimeMillis() < sRiskUntilMs;
+    }
+
+
     /** buvid3 被风控判定失效时清掉；60s 冷却，避免换指纹后立刻重试被连续封 */
     public static void invalidateBuvid3() {
         long now = System.currentTimeMillis();
@@ -1009,8 +1021,9 @@ public class HttpUtil {
             android.util.Log.d("HttpUtil", "网关响应: len=" + contentLength
                     + " chunked=" + chunked + " bodyLen=" + bodyRaw.length());
             if (bodyRaw.trim().startsWith("<")) {
+                markRisk();
                 invalidateBuvid3();
-                throw new IOException("风控拦截(HTML)");
+                throw new IOException("风控拦截，请稍后重试");
             }
             return bodyRaw;
         } finally {

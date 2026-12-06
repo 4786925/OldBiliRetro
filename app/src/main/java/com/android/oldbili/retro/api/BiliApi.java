@@ -23,6 +23,7 @@ public class BiliApi {
             String msg = resp.optString("message", "");
             // -352 风控 / -412 拦截 / -403 权限（多为同族风控）：buvid 失效居多，清掉下次重抓
             if (code == -352 || code == -412 || code == -403) {
+            com.android.oldbili.retro.net.HttpUtil.markRisk();
                 com.android.oldbili.retro.net.HttpUtil.invalidateBuvid3();
             }
             throw new IOException("接口错误(" + code + ") " + msg);
