@@ -25,7 +25,8 @@ public class MessageActivity extends BaseActivity {
     private String mName = "";
     private String mFace = "";
     private long mMyUid;
-    private long mMinSeqno;     // 已加载最早消息的序号（翻更早记录用）
+    private long mMinSeqno;
+    private long mMinTs;     // 已加载最早消息的序号（翻更早记录用）
     private boolean mLoadingEarlier;
 
     private ListView mList;
@@ -57,7 +58,8 @@ public class MessageActivity extends BaseActivity {
             @Override
             public void onScroll(android.widget.AbsListView view, int firstVisibleItem,
                                  int visibleItemCount, int totalItemCount) {
-                if (!mLoadingEarlier && firstVisibleItem == 0 && totalItemCount > 0 && mMinSeqno > 0) {
+                if (!mLoadingEarlier && firstVisibleItem == 0 && totalItemCount > 0
+                && (mMinSeqno > 0 || mMinTs > 0)) {
                     loadEarlier();
                 }
             }
@@ -166,6 +168,7 @@ public class MessageActivity extends BaseActivity {
                             mMessages.addAll(messages);
                             if (mMessages.size() > 0) {
                                 mMinSeqno = mMessages.get(0).seqno;
+                                mMinTs = mMessages.get(0).time;
                             }
                             mList.setAdapter(new ListAdapters.MsgList(MessageActivity.this,
                                     mMessages, mMyUid, mFace));
@@ -186,16 +189,17 @@ public class MessageActivity extends BaseActivity {
 
     /** 加载更早消息，插入顶部并保持视口位置 */
     private void loadEarlier() {
-        if (mLoadingEarlier || mMinSeqno <= 0) {
+        if (mLoadingEarlier || (mMinSeqno <= 0 && mMinTs <= 0)) {
             return;
         }
         mLoadingEarlier = true;
         final long endSeqno = mMinSeqno;
+        final long endTs = mMinTs;
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    final List<PrivateMessage> earlier = MessageApi.getMessages(mUid, endSeqno);
+                    final List<PrivateMessage> earlier = MessageApi.getMessages(mUid, endSeqno, endTs);
                     runOnUi(new Runnable() {
                         @Override
                         public void run() {
@@ -203,13 +207,22 @@ public class MessageActivity extends BaseActivity {
                             if (earlier.size() > 0) {
                                 int added = earlier.size();
                                 mMessages.addAll(0, earlier);
-                                mMinSeqno = earlier.get(0).seqno > 0 ? earlier.get(0).seqno : endSeqno;
+                                long newSeq = earlier.get(0).seqno;
+                                long newTs = earlier.get(0).time;
+                                if (newSeq == endSeqno && newTs == endTs) {
+                                    mMinSeqno = 0;
+                                    mMinTs = 0;
+                                } else {
+                                    mMinSeqno = newSeq > 0 ? newSeq : 0;
+                                    mMinTs = newTs > 0 ? newTs : endTs;
+                                }
                                 mList.setAdapter(new ListAdapters.MsgList(MessageActivity.this,
                                         mMessages, mMyUid, mFace));
                                 // 保持原来视口：新条目插在顶部，偏移 added 条
                                 mList.setSelection(added);
                             } else {
-                                mMinSeqno = 0;   // 没有更早的了
+                                mMinSeqno = 0;
+                                mMinTs = 0;
                             }
                         }
                     });
