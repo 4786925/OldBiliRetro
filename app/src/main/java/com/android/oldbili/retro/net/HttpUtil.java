@@ -1008,6 +1008,10 @@ public class HttpUtil {
             String bodyRaw = new String(bodyBytes, "UTF-8");
             android.util.Log.d("HttpUtil", "网关响应: len=" + contentLength
                     + " chunked=" + chunked + " bodyLen=" + bodyRaw.length());
+            if (bodyRaw.trim().startsWith("<")) {
+                invalidateBuvid3();
+                throw new IOException("风控拦截(HTML)");
+            }
             return bodyRaw;
         } finally {
             if (sock != null) {
