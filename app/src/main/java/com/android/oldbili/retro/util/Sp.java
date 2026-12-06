@@ -51,6 +51,7 @@ public class Sp {
     public static final String SET_DANMAKU_SIZE = "set_danmaku_size";
     public static final String SET_DANMAKU_ALPHA = "set_danmaku_alpha";
     public static final String SET_DANMAKU_SPEED = "set_danmaku_speed";
+    public static final String SET_AV_DIFF = "set_av_diff";
     public static final String SET_PLAYER_CORE = "set_player_core";
     public static final String SET_PLAYBACK_CACHE = "set_playback_cache";
     public static final String CACHE_PROMPT_DONE = "cache_prompt_done";

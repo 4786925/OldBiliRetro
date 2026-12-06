@@ -135,22 +135,25 @@ public class PlayerActivity extends Activity {
             setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         }
         setContentView(R.layout.activity_player);
-        mDebugAvDiff = getIntent() != null && getIntent().getBooleanExtra("debug_av_diff", false);
+        mDebugAvDiff = (getIntent() != null && getIntent().getBooleanExtra("debug_av_diff", false))
+                || com.android.oldbili.retro.util.Sp.getBoolean(Sp.SET_AV_DIFF, false);
         if (mDebugAvDiff) {
             mAvDiffView = new android.widget.TextView(this);
-            mAvDiffView.setTextColor(0xFFFFFFFF);
-            mAvDiffView.setBackgroundColor(0xAA000000);
-            mAvDiffView.setTextSize(12);
-            mAvDiffView.setPadding(8, 4, 8, 4);
-            android.widget.FrameLayout content =
-                    (android.widget.FrameLayout) findViewById(android.R.id.content);
-            android.widget.FrameLayout.LayoutParams lp =
-                    new android.widget.FrameLayout.LayoutParams(
-                            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
-                            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT);
-            lp.leftMargin = 20;
-            lp.topMargin = 60;
-            content.addView(mAvDiffView, lp);
+            mAvDiffView.setTextColor(0xFFFFEB3B);
+            mAvDiffView.setBackgroundColor(0x99000000);
+            mAvDiffView.setTextSize(13);
+            mAvDiffView.setPadding(10, 4, 10, 4);
+            android.view.ViewGroup container =
+                    (android.view.ViewGroup) findViewById(R.id.controller);
+            if (container == null) {
+                container = (android.view.ViewGroup) findViewById(android.R.id.content);
+            }
+            android.widget.LinearLayout.LayoutParams lp =
+                    new android.widget.LinearLayout.LayoutParams(
+                            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+            mAvDiffView.setGravity(android.view.Gravity.CENTER);
+            container.addView(mAvDiffView, lp);
         }
 
         mIdType = getIntent().getStringExtra("bvid") != null ? "bvid" : "aid";
