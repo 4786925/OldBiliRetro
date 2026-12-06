@@ -423,7 +423,13 @@ public class VideoDetailActivity extends BaseActivity {
                                     if (upNameView != null) {
                                         String n = cardNameFinal != null && cardNameFinal.length() > 0
                                                 ? cardNameFinal : mDetail.upName;
-                                        upNameView.setText(n + " LV" + levelFinal);
+                                        String full = n + " LV" + levelFinal;
+                                        android.text.SpannableString ss =
+                                                new android.text.SpannableString(full);
+                                        ss.setSpan(new android.text.style.ForegroundColorSpan(0xFF33B5E5),
+                                                n.length(), full.length(),
+                                                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                                        upNameView.setText(ss);
                                     }
                                 }
                             });
