@@ -143,17 +143,23 @@ public class PlayerActivity extends Activity {
             mAvDiffView.setBackgroundColor(0x99000000);
             mAvDiffView.setTextSize(13);
             mAvDiffView.setPadding(10, 4, 10, 4);
-            android.view.ViewGroup container =
-                    (android.view.ViewGroup) findViewById(R.id.controller);
-            if (container == null) {
-                container = (android.view.ViewGroup) findViewById(android.R.id.content);
-            }
-            android.widget.LinearLayout.LayoutParams lp =
-                    new android.widget.LinearLayout.LayoutParams(
-                            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-                            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-            mAvDiffView.setGravity(android.view.Gravity.CENTER);
-            container.addView(mAvDiffView, lp);
+            mAvDiffWindow = new android.widget.PopupWindow(mAvDiffView,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+            mAvDiffWindow.setFocusable(false);
+            mAvDiffWindow.setTouchable(false);
+            mAvDiffWindow.setOutsideTouchable(false);
+            mAvDiffWindow.setBackgroundDrawable(null);
+            getWindow().getDecorView().post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        mAvDiffWindow.showAtLocation(getWindow().getDecorView(),
+                                android.view.Gravity.TOP | android.view.Gravity.START, 24, 24);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
         }
 
         mIdType = getIntent().getStringExtra("bvid") != null ? "bvid" : "aid";
@@ -808,6 +814,7 @@ public class PlayerActivity extends Activity {
     private int mAudioStallChecks;
     private long mAudioSyncTarget;
     private android.widget.TextView mAvDiffView;
+    private android.widget.PopupWindow mAvDiffWindow;
     private boolean mDebugAvDiff;
     private final android.media.AudioManager.OnAudioFocusChangeListener mAudioFocusListener =
             new android.media.AudioManager.OnAudioFocusChangeListener() {
@@ -2030,6 +2037,13 @@ public class PlayerActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (mAvDiffWindow != null) {
+            try {
+                mAvDiffWindow.dismiss();
+            } catch (Throwable ignored) {
+            }
+            mAvDiffWindow = null;
+        }
         super.onDestroy();
         mHandler.removeCallbacksAndMessages(null);
         if (mOrientationListener != null) {
