@@ -128,7 +128,7 @@
             android:summary="DASH：高清晰度全档（480P~2K）；MP4：单流最稳（360P/720P）"
             android:entries="@array/stream_format_entries"
             android:entryValues="@array/stream_format_values"
-            android:defaultValue="dash" />
+            android:defaultValue="mp4" />
         <com.android.oldbili.retro.widget.SafeListPreference
             android:key="set_default_quality"
             android:title="默认清晰度"

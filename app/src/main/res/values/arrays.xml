@@ -90,7 +90,7 @@
     </string-array>
 
     <string-array name="stream_format_entries">
-        <item>DASH（全清晰度）</item>
+        <item>DASH（全清晰度，不稳定）</item>
         <item>MP4（单流最稳）</item>
     </string-array>
     <string-array name="stream_format_values">
