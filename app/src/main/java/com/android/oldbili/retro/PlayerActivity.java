@@ -1421,8 +1421,21 @@ public class PlayerActivity extends Activity {
                         } catch (Throwable ignored) {
                         }
                     }
-                    // 注：不再周期性 seek 校准。官方旧版用单个 IJK 播放器（native dash 混流），
-                    // 双 MediaPlayer 方案做周期 seek 必然产生可闻卡顿；只在起播/拖动时对齐。
+                    // 音画校准：对齐 BiliClassic 策略——5 秒检查一次，偏差超过 5 秒才 seek，
+                    // 正常播放几乎不触发，避免每次校准造成可闻卡顿。
+                    if (mAudioPlayer != null && mAudioReady) {
+                        try {
+                            long now = System.currentTimeMillis();
+                            if (now - mLastAudioSync >= 5000 && mAudioPlayer.isPlaying()) {
+                                long apos = mAudioPlayer.getCurrentPosition();
+                                if (Math.abs(apos - pos) > 5000) {
+                                    mLastAudioSync = now;
+                                    mAudioPlayer.seekTo((int) pos);
+                                }
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    }
                 }
                 mHandler.postDelayed(this, 500);
             }
