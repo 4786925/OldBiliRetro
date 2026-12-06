@@ -375,6 +375,9 @@ public class MessageApi {
     public static List<PrivateMessage> getMessages(long talkerId, long endSeqno, long endTs)
             throws IOException, org.json.JSONException {
         List<PrivateMessage> list = new ArrayList<PrivateMessage>();
+        if (com.android.oldbili.retro.net.HttpUtil.inRiskCooldown()) {
+            throw new IOException("风控冷却中，请稍后重试");
+        }
         String url = "https://api.vc.bilibili.com/svr_sync/v1/svr_sync/fetch_session_msgs"
                 + "?session_type=1&talker_id=" + talkerId + "&size=50&build=0&mobi_app=web";
         if (endSeqno > 0) {
