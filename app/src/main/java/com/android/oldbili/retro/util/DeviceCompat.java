@@ -47,7 +47,7 @@ public class DeviceCompat {
     public static int defaultQuality() {
         int sdk = sdkInt();
         if (sdk < 9) {
-            return 6;    // 2.1/2.2：240P，解码压力小很多
+            return 16;    // 2.1/2.2：240P，解码压力小很多
         }
         if (sdk < 21) {
             return 16;   // 2.3~4.4：360P
