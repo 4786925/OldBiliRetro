@@ -520,8 +520,6 @@ public class PlayerActivity extends Activity {
                         : (Sp.getBoolean(Sp.SET_DECODER_FRAMEDROP, true) ? 4 : -1));
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "start-on-prepared", 1);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "max-buffer-size", 15 * 1024 * 1024);
-        player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "probesize", 32768);
-        player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "analyzeduration", 1000000);
         // 变速需要 SoundTouch，否则部分设备 setSpeed 静默无效
         // SoundTouch 变速处理很吃 CPU，2.x 老设备关闭（牺牲变速）
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "soundtouch",
@@ -842,6 +840,8 @@ public class PlayerActivity extends Activity {
 
     private int mAudioCandidateIndex;
     private boolean mAudioReady;
+    private boolean mAudioFocusLost;
+    private int mAudioStallChecks;
     private Object mAudioFocusListener;
 
     private void handleAudioFocus(int focusChange) {
@@ -849,11 +849,15 @@ public class PlayerActivity extends Activity {
             if (mAudioPlayer == null) {
                 return;
             }
-            if (focusChange == android.media.AudioManager.AUDIOFOCUS_LOSS) {
+            if (focusChange == android.media.AudioManager.AUDIOFOCUS_LOSS
+                    || focusChange == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                mAudioFocusLost = true;
                 mAudioPlayer.pause();
-            } else if (focusChange == android.media.AudioManager.AUDIOFOCUS_GAIN
-                    && mPlayer != null && mPlayer.isPlaying()) {
-                mAudioPlayer.start();
+            } else if (focusChange == android.media.AudioManager.AUDIOFOCUS_GAIN) {
+                mAudioFocusLost = false;
+                if (mPlayer != null && mPlayer.isPlaying()) {
+                    mAudioPlayer.start();
+                }
             }
         } catch (Exception ignored) {
         }
@@ -903,6 +907,7 @@ public class PlayerActivity extends Activity {
                 @Override
                 public void onPrepared(android.media.MediaPlayer mp) {
                     android.util.Log.i("Player", "音轨候选[" + index + "] prepared OK");
+                    mAudioStallChecks = 0;
                     mAudioReady = true;
                     try {
                         if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 8) {
@@ -1385,6 +1390,33 @@ public class PlayerActivity extends Activity {
                     if (dur > 0) {
                         mProgress.setProgress((int) (pos * 1000 / dur));
                         mTimeText.setText(TimeUtil.toTimeMs(pos) + " / " + TimeUtil.toTimeMs(dur));
+                    }
+                    // 音轨看门狗：视频在播但音轨被系统/焦点事件静默暂停时自动恢复
+                    if (!mAudioFocusLost && mAudioReady && mAudioPlayer != null
+                            && mPlayer != null && mPlayer.isPlaying()) {
+                        try {
+                            if (!mAudioPlayer.isPlaying()) {
+                                mAudioStallChecks++;
+                                if (mAudioStallChecks <= 3) {
+                                    long vpos = mPlayer.getCurrentPosition();
+                                    mAudioPlayer.seekTo((int) vpos);
+                                    mAudioPlayer.start();
+                                } else if (mAudioStallChecks == 4) {
+                                    android.util.Log.w("Player", "音轨持续无声，回退单流");
+                                    Sp.putBoolean("force_durl_once", true);
+                                    Intent restart = new Intent(PlayerActivity.this, PlayerActivity.class);
+                                    restart.putExtras(getIntent());
+                                    restart.putExtra("quality_override", mCurrentQn);
+                                    restart.putExtra("seek_ms", mPlayer.getCurrentPosition());
+                                    restart.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                    finish();
+                                    startActivity(restart);
+                                }
+                            } else {
+                                mAudioStallChecks = 0;
+                            }
+                        } catch (Throwable ignored) {
+                        }
                     }
                     // dash 双播放器音画校准：音频超前 400ms 即回拉，低频校准防断音
                     if (mAudioPlayer != null) {
