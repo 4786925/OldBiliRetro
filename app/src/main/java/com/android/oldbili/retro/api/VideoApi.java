@@ -616,6 +616,10 @@ public class VideoApi {
                 audioUrl = sb.toString();
             }
         }
+        // DASH 只有画面没有可用音轨（如仅杜比 30250/30251）：交给单流兜底，避免无声
+        if (audioUrl.length() == 0) {
+            return null;
+        }
         int actualQn = pickedQn > 0 ? pickedQn : data.optInt("quality", qn);
         return new Object[]{candidates, actualQn, data.optLong("timelength", 0),
                 data.optLong("last_play_cid", 0), data.optInt("last_play_time", 0), audioUrl};
