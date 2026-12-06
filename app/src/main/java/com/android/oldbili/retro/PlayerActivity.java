@@ -1333,36 +1333,41 @@ public class PlayerActivity extends Activity {
         boolean mp4 = "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "dash"));
         boolean ancient = android.os.Build.VERSION.SDK_INT < 11;
         final java.util.List<Integer> list = new java.util.ArrayList<Integer>();
-        list.add(16);
-        list.add(32);
-        list.add(64);
-        list.add(80);
-        if (!mp4 && !ancient) {
-            list.add(116);
-            list.add(120);
-        }
-        // 按服务端实际可用档位过滤（B 站已对多数视频下架 480P（32）等档位，
-        // 选了只会被降级到 360P）：保留当前正在播放的档位，避免列表为空
+        // accept_quality drives the list; 240P appears only if the server really has it
         if (VideoApi.sLastAcceptQuality != null && VideoApi.sLastAcceptQuality.length() > 0) {
             String[] accept = VideoApi.sLastAcceptQuality.split(",");
-            java.util.List<Integer> filtered = new java.util.ArrayList<Integer>();
-            for (int i = 0; i < list.size(); i++) {
-                int q = list.get(i);
-                for (int j = 0; j < accept.length; j++) {
-                    if (accept[j].trim().equals(String.valueOf(q))) {
-                        filtered.add(q);
-                        break;
+            for (int i = 0; i < accept.length; i++) {
+                try {
+                    int q = Integer.parseInt(accept[i].trim());
+                    if (q > 0 && !list.contains(q)) {
+                        list.add(q);
                     }
+                } catch (Throwable ignored) {
                 }
             }
-            if (mCurrentQn > 0 && !filtered.contains(mCurrentQn)) {
-                filtered.add(mCurrentQn);
-                java.util.Collections.sort(filtered);
+            java.util.Collections.sort(list);
+        }
+        if (list.isEmpty()) {
+            list.add(16);
+            list.add(64);
+            if (!ancient) {
+                list.add(80);
             }
-            if (filtered.size() > 0) {
-                list.clear();
-                list.addAll(filtered);
+            if (!mp4 && !ancient) {
+                list.add(116);
+                list.add(120);
             }
+        }
+        if (mp4 || ancient) {
+            for (int i = list.size() - 1; i >= 0; i--) {
+                if (list.get(i) > 80) {
+                    list.remove(i);
+                }
+            }
+        }
+        if (mCurrentQn > 0 && !list.contains(mCurrentQn)) {
+            list.add(mCurrentQn);
+            java.util.Collections.sort(list);
         }
         String[] names = new String[list.size()];
         for (int i = 0; i < list.size(); i++) {
