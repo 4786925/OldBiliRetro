@@ -18,6 +18,7 @@ public class DynamicItem {
     public long mid;
     public String userName = "";
     public String userFace = "";
+    public boolean vip;
     public String text = "";
     public long time;
     public List<String> pictures = new ArrayList<String>();

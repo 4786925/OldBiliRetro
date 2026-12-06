@@ -693,14 +693,27 @@ public class ListHolders {
             stats = (TextView) itemView.findViewById(R.id.stats);
         }
 
-        public void bind(DynamicItem item) {
+        public void bind(final DynamicItem item) {
             if (item == null) {
                 return;
             }
-            name.setText(item.userName);
+            name.setText(item.userName + (item.vip ? "  大会员" : ""));
             time.setText(item.timeDesc());
             text.setText(item.text);
             ImageLoader.get().load(avatar, ImageLoader.avatarUrl(item.userFace, 96));
+            avatar.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    try {
+                        android.content.Intent it = new android.content.Intent(v.getContext(),
+                                com.android.oldbili.retro.UserActivity.class);
+                        it.putExtra("mid", item.mid);
+                        it.putExtra("name", item.userName);
+                        v.getContext().startActivity(it);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
 
             if (item.type == DynamicItem.TYPE_AV && item.aid > 0) {
                 videoCard.setVisibility(View.VISIBLE);

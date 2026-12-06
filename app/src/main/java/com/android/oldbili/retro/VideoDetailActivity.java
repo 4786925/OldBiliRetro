@@ -402,13 +402,32 @@ public class VideoDetailActivity extends BaseActivity {
                     com.android.oldbili.retro.net.HttpUtil.setQuickTimeout(4000, 5000);
                     try {
                         long fans = 0;
+                        int level = 0;
+                        String cardName = null;
                         try {
                             com.android.oldbili.retro.model.UserInfo card =
                                     UserApi.getUserCard(mDetail.upMid);
                             fans = card != null ? card.fans : 0;
+                            level = card != null ? card.level : 0;
+                            cardName = card != null ? card.name : null;
                         } catch (Exception ignored) {
                         }
                         final long fansFinal = fans;
+                        final int levelFinal = level;
+                        final String cardNameFinal = cardName;
+                        if (levelFinal > 0) {
+                            runOnUi(new Runnable() {
+                                @Override
+                                public void run() {
+                                    TextView upNameView = (TextView) findViewById(R.id.up_name);
+                                    if (upNameView != null) {
+                                        String n = cardNameFinal != null && cardNameFinal.length() > 0
+                                                ? cardNameFinal : mDetail.upName;
+                                        upNameView.setText(n + " LV" + levelFinal);
+                                    }
+                                }
+                            });
+                        }
                         if (fans > 0) {
                             runOnUi(new Runnable() {
                                 @Override
