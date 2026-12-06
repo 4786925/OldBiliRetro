@@ -145,6 +145,23 @@ public class PlayerActivity extends Activity {
             setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         }
         setContentView(R.layout.activity_player);
+        mDebugAvDiff = getIntent() != null && getIntent().getBooleanExtra("debug_av_diff", false);
+        if (mDebugAvDiff) {
+            mAvDiffView = new android.widget.TextView(this);
+            mAvDiffView.setTextColor(0xFFFFFFFF);
+            mAvDiffView.setBackgroundColor(0xAA000000);
+            mAvDiffView.setTextSize(12);
+            mAvDiffView.setPadding(8, 4, 8, 4);
+            android.widget.FrameLayout content =
+                    (android.widget.FrameLayout) findViewById(android.R.id.content);
+            android.widget.FrameLayout.LayoutParams lp =
+                    new android.widget.FrameLayout.LayoutParams(
+                            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT);
+            lp.leftMargin = 20;
+            lp.topMargin = 60;
+            content.addView(mAvDiffView, lp);
+        }
 
         mIdType = getIntent().getStringExtra("bvid") != null ? "bvid" : "aid";
         mId = mIdType.equals("bvid") ? getIntent().getStringExtra("bvid")
@@ -851,6 +868,8 @@ public class PlayerActivity extends Activity {
     private boolean mAudioFocusLost;
     private int mAudioStallChecks;
     private long mAudioSyncTarget;
+    private android.widget.TextView mAvDiffView;
+    private boolean mDebugAvDiff;
     private Object mAudioFocusListener;
 
     private void handleAudioFocus(int focusChange) {
@@ -1403,6 +1422,20 @@ public class PlayerActivity extends Activity {
                     if (dur > 0) {
                         mProgress.setProgress((int) (pos * 1000 / dur));
                         mTimeText.setText(TimeUtil.toTimeMs(pos) + " / " + TimeUtil.toTimeMs(dur));
+                    }
+                    if (mDebugAvDiff && mAudioPlayer != null) {
+                        long apos = 0;
+                        try {
+                            apos = mAudioPlayer.getCurrentPosition();
+                        } catch (Throwable ignored) {
+                        }
+                        long diff = pos - apos;
+                        if (mAvDiffView != null) {
+                            mAvDiffView.setText("V " + pos + "  A " + apos
+                                    + "  diff " + diff + "ms");
+                        }
+                        android.util.Log.i("AVDIFF", "video=" + pos + " audio=" + apos
+                                + " diff=" + diff);
                     }
                     // 音轨看门狗：视频在播但音轨被系统/焦点事件静默暂停时自动恢复
                     if (!mAudioFocusLost && mAudioReady && mAudioPlayer != null
