@@ -136,6 +136,11 @@
             android:entryValues="@array/quality_values"
             android:defaultValue="64" />
         <CheckBoxPreference
+            android:key="set_av_diff"
+            android:title="音画偏差显示"
+            android:summary="播放器底栏用黄色显示 V / A / diff（调试用）"
+            android:defaultValue="false" />
+        <CheckBoxPreference
             android:key="set_danmaku_default"
             android:title="默认开启弹幕"
             android:defaultValue="true" />
