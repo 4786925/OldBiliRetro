@@ -330,7 +330,7 @@ public class VideoApi {
     private static Object[] pgcPlayUrlUncached(long avid, long cid, long epId, int qn,
                                               boolean durlOnly)
             throws IOException, org.json.JSONException {
-        boolean mp4 = durlOnly || "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "dash"));
+        boolean mp4 = durlOnly || "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "mp4"));
         // 720P 及以下一律单流（音画同步优先）
         boolean preferDurl = mp4 || qn <= 64;
         String durlUrl = "https://api.bilibili.com/pgc/player/web/playurl?"
@@ -460,7 +460,7 @@ public class VideoApi {
     public static Object[] getPlayUrlCandidatesPlay(String idType, String id, long cid, int qn,
                                                     boolean durlOnly)
             throws IOException, org.json.JSONException {
-        String stream = "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "dash")) ? "mp4" : "dash";
+        String stream = "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "mp4")) ? "mp4" : "dash";
         String key = "v|" + idType + "|" + id + "|" + cid + "|" + qn + "|" + durlOnly + "|" + stream;
         Object[] hit = cacheGet(key);
         if (hit != null) {
@@ -474,7 +474,7 @@ public class VideoApi {
     private static Object[] playUrlUncached(String idType, String id, long cid, int qn,
                                            boolean durlOnly)
             throws IOException, org.json.JSONException {
-        boolean mp4 = durlOnly || "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "dash"));
+        boolean mp4 = durlOnly || "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "mp4"));
         int fnval = mp4 ? 1 : 4048;
         String url = BiliApi.signWbi(playUrlQuery(idType, id, cid, qn, fnval));
         try {

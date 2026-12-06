@@ -1441,7 +1441,7 @@ public class PlayerActivity extends Activity {
         // 按"播放流格式"给出清晰度：
         // DASH（默认）：360/480/720/1080/1080P60/2K（安卓 2 隐藏 1080P60 及更高）
         // MP4：单流档位 360/480/720/1080（番剧单流只有 360/720，由服务端自动降级）
-        boolean mp4 = "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "dash"));
+        boolean mp4 = "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "mp4"));
         boolean ancient = android.os.Build.VERSION.SDK_INT < 11;
         final java.util.List<Integer> list = new java.util.ArrayList<Integer>();
         // accept_quality drives the list; 240P appears only if the server really has it
