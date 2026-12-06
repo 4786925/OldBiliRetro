@@ -307,8 +307,15 @@ public class HttpUtil {
         }
     }
 
-    /** buvid3 被风控判定失效时清掉（-352/-412 后调用），下次请求自动重抓 */
+    private static long sLastBuvidInvalidate;
+
+    /** buvid3 被风控判定失效时清掉；60s 冷却，避免换指纹后立刻重试被连续封 */
     public static void invalidateBuvid3() {
+        long now = System.currentTimeMillis();
+        if (now - sLastBuvidInvalidate < 60000L) {
+            return;
+        }
+        sLastBuvidInvalidate = now;
         Sp.putString("cookie_buvid3", "");
         Sp.putString("cookie_buvid4", "");
         Sp.putLong("cookie_buvid3_time", 0);

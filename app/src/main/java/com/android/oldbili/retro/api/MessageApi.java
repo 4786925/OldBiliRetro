@@ -368,11 +368,19 @@ public class MessageApi {
 
     /** 与某人的聊天记录（时间正序）。endSeqno>0 时取该序号之前的更早消息（翻页） */
     public static List<PrivateMessage> getMessages(long talkerId, long endSeqno) throws IOException, org.json.JSONException {
+        return getMessages(talkerId, endSeqno, 0);
+    }
+
+    /** end_ts 兜底：老消息没有 msg_seqno 时按时间往前翻 */
+    public static List<PrivateMessage> getMessages(long talkerId, long endSeqno, long endTs)
+            throws IOException, org.json.JSONException {
         List<PrivateMessage> list = new ArrayList<PrivateMessage>();
         String url = "https://api.vc.bilibili.com/svr_sync/v1/svr_sync/fetch_session_msgs"
                 + "?session_type=1&talker_id=" + talkerId + "&size=50&build=0&mobi_app=web";
         if (endSeqno > 0) {
             url += "&end_seqno=" + endSeqno;
+        } else if (endTs > 0) {
+            url += "&end_ts=" + endTs;
         }
         JSONObject data = BiliApi.check(new JSONObject(new org.json.JSONTokener(HttpUtil.vcGet(url, true))));
         JSONArray messages = data.optJSONArray("messages");

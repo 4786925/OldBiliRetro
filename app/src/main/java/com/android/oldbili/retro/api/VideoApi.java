@@ -213,11 +213,16 @@ public class VideoApi {
 
     /** 播放地址参数：fnval=1 取单流 MP4/FLV，老播放器最稳 */
     public static String playUrlQuery(String idType, String id, long cid, int qn) {
+        return playUrlQuery(idType, id, cid, qn, 4048);
+    }
+
+    /** fnval: 4048=DASH 全档（含 durl 位），1=纯单流 */
+    public static String playUrlQuery(String idType, String id, long cid, int qn, int fnval) {
         return "https://api.bilibili.com/x/player/wbi/playurl?"
                 + idType + "=" + id
                 + "&cid=" + cid
                 + "&qn=" + qn
-                + "&fnval=1"
+                + "&fnval=" + fnval
                 + "&fnver=0"
                 + "&fourk=1"
                 + "&platform=pc"
@@ -455,7 +460,8 @@ public class VideoApi {
     public static Object[] getPlayUrlCandidatesPlay(String idType, String id, long cid, int qn,
                                                     boolean durlOnly)
             throws IOException, org.json.JSONException {
-        String key = "v|" + idType + "|" + id + "|" + cid + "|" + qn + "|" + durlOnly;
+        String stream = "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "dash")) ? "mp4" : "dash";
+        String key = "v|" + idType + "|" + id + "|" + cid + "|" + qn + "|" + durlOnly + "|" + stream;
         Object[] hit = cacheGet(key);
         if (hit != null) {
             return hit;
@@ -469,118 +475,171 @@ public class VideoApi {
                                            boolean durlOnly)
             throws IOException, org.json.JSONException {
         boolean mp4 = durlOnly || "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "dash"));
-        // 1080P 及以下一律优先单流（同步优先）
-        boolean preferDurl = mp4 || qn <= 80;
-        String durlUrl = BiliApi.signWbi(playUrlQuery(idType, id, cid, qn));
+        int fnval = mp4 ? 1 : 4048;
+        String url = BiliApi.signWbi(playUrlQuery(idType, id, cid, qn, fnval));
         try {
-            JSONObject data = BiliApi.check(HttpUtil.getJsonWithLogin(durlUrl));
-        rememberAccept(data);
+            JSONObject data = BiliApi.check(HttpUtil.getJsonWithLogin(url));
+            rememberAccept(data);
+            if (!mp4) {
+                Object[] dash = parseDashFromData(data, qn);
+                if (dash != null) {
+                    return dash;
+                }
+            }
             java.util.List<String> candidates = new java.util.ArrayList<String>();
             JSONArray durl = data.optJSONArray("durl");
             if (durl != null && durl.length() > 0) {
                 collectCandidates(durl.optJSONObject(0), candidates);
             }
-            int actualQn = data.optInt("quality", qn);
-            long durationMs = data.optLong("timelength", 0);
-            long lastCid = data.optLong("last_play_cid", 0);
-            int lastPlayMs = data.optInt("last_play_time", 0);
-            if (candidates.size() > 0 && (preferDurl || actualQn >= qn)) {
-                return new Object[]{candidates, actualQn, durationMs, lastCid, lastPlayMs, ""};
+            if (candidates.size() > 0) {
+                return new Object[]{candidates, data.optInt("quality", qn),
+                        data.optLong("timelength", 0), data.optLong("last_play_cid", 0),
+                        data.optInt("last_play_time", 0), ""};
             }
         } catch (Exception ignored) {
         }
-        if (preferDurl) {
+        // 兜底：再走一次 DASH
+        if (!mp4) {
             try {
-                JSONObject data2 = BiliApi.check(HttpUtil.getJsonWithLogin(durlUrl));
-                java.util.List<String> candidates2 = new java.util.ArrayList<String>();
-                JSONArray durl2 = data2.optJSONArray("durl");
-                if (durl2 != null && durl2.length() > 0) {
-                    collectCandidates(durl2.optJSONObject(0), candidates2);
-                }
-                if (candidates2.size() > 0) {
-                    return new Object[]{candidates2, data2.optInt("quality", qn),
-                            data2.optLong("timelength", 0), data2.optLong("last_play_cid", 0),
-                            data2.optInt("last_play_time", 0), ""};
+                JSONObject data2 = BiliApi.check(HttpUtil.getJsonWithLogin(
+                        BiliApi.signWbi(playUrlQuery(idType, id, cid, qn, 4048))));
+                Object[] dash2 = parseDashFromData(data2, qn);
+                if (dash2 != null) {
+                    return dash2;
                 }
             } catch (Exception ignored) {
             }
-            // 单流被服务端下线/不返回 durl 时，继续走 DASH 双流兜底
         }
-        // 只有 1080P60/2K 才走 dash 双流
-        String dashUrl = BiliApi.signWbi(playUrlQuery(idType, id, cid, qn)
-                .replace("fnval=1", "fnval=4048"));
-        return parseDashPlayUrl(dashUrl, qn);
+        return parseDashPlayUrl(BiliApi.signWbi(playUrlQuery(idType, id, cid, qn, 4048)), qn);
     }
 
-    /** 解析 dash 播放数据：video 候选 + audio 候选（\n 分隔） */
+    /** 从 playurl 响应里解析 DASH；没有 dash 返回 null。 */
+    private static Object[] parseDashFromData(JSONObject data, int qn) {
+        if (data == null) {
+            return null;
+        }
+        JSONObject dash = data.optJSONObject("dash");
+        if (dash == null) {
+            return null;
+        }
+        JSONArray videos = dash.optJSONArray("video");
+        if (videos == null || videos.length() == 0) {
+            return null;
+        }
+        JSONObject picked = null;
+        int pickedQn = -1;
+        for (int i = 0; i < videos.length(); i++) {
+            JSONObject v = videos.optJSONObject(i);
+            if (v == null) {
+                continue;
+            }
+            int id = v.optInt("id", 0);
+            if (id == qn) {
+                picked = v;
+                pickedQn = id;
+                break;
+            }
+            if (id <= qn && id > pickedQn) {
+                picked = v;
+                pickedQn = id;
+            }
+        }
+        if (picked == null) {
+            picked = videos.optJSONObject(0);
+            pickedQn = picked == null ? qn : picked.optInt("id", qn);
+        }
+        if (picked == null) {
+            return null;
+        }
+        java.util.List<String> candidates = new java.util.ArrayList<String>();
+        java.util.List<String> all = new java.util.ArrayList<String>();
+        String base = picked.optString("baseUrl", "");
+        if (base.length() > 0) {
+            all.add(base);
+        }
+        JSONArray backups = picked.optJSONArray("backupUrl");
+        if (backups != null) {
+            for (int i = 0; i < backups.length(); i++) {
+                String b = backups.optString(i, "");
+                if (b.length() > 0) {
+                    all.add(b);
+                }
+            }
+        }
+        collectUrls(all, candidates);
+
+        String audioUrl = "";
+        JSONArray audios = dash.optJSONArray("audio");
+        if (audios != null && audios.length() > 0) {
+            JSONObject audio = null;
+            for (int i = 0; i < audios.length(); i++) {
+                JSONObject a = audios.optJSONObject(i);
+                if (a == null) {
+                    continue;
+                }
+                int id = a.optInt("id", 0);
+                if (id == 30280) {
+                    audio = a;
+                    break;
+                }
+                if (id == 30232 && audio == null) {
+                    audio = a;
+                }
+                if (id != 30250 && id != 30251 && audio == null) {
+                    audio = a;
+                }
+            }
+            if (audio != null) {
+                java.util.List<String> audioAll = new java.util.ArrayList<String>();
+                String abase = audio.optString("baseUrl", "");
+                if (abase.length() > 0) {
+                    audioAll.add(abase);
+                }
+                JSONArray abackups = audio.optJSONArray("backupUrl");
+                if (abackups != null) {
+                    for (int i = 0; i < abackups.length(); i++) {
+                        String b = abackups.optString(i, "");
+                        if (b.length() > 0) {
+                            audioAll.add(b);
+                        }
+                    }
+                }
+                java.util.List<String> audioCandidates = new java.util.ArrayList<String>();
+                collectUrls(audioAll, audioCandidates);
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < audioCandidates.size(); i++) {
+                    if (i > 0) {
+                        sb.append('\n');
+                    }
+                    sb.append(audioCandidates.get(i));
+                }
+                audioUrl = sb.toString();
+            }
+        }
+        int actualQn = pickedQn > 0 ? pickedQn : data.optInt("quality", qn);
+        return new Object[]{candidates, actualQn, data.optLong("timelength", 0),
+                data.optLong("last_play_cid", 0), data.optInt("last_play_time", 0), audioUrl};
+    }
+
+    /** 解析 dash 播放数据；保留旧入口。 */
     private static Object[] parseDashPlayUrl(String url, int qn)
             throws IOException, org.json.JSONException {
         JSONObject data = BiliApi.check(HttpUtil.getJsonWithLogin(url));
         rememberAccept(data);
+        Object[] dash = parseDashFromData(data, qn);
+        if (dash != null) {
+            return dash;
+        }
         java.util.List<String> candidates = new java.util.ArrayList<String>();
         JSONArray durl = data.optJSONArray("durl");
         if (durl != null && durl.length() > 0) {
             collectCandidates(durl.optJSONObject(0), candidates);
         }
-        String audioUrl = "";
-        if (candidates.size() == 0) {
-            JSONObject dash = data.optJSONObject("dash");
-            if (dash != null) {
-                JSONArray videos = dash.optJSONArray("video");
-                if (videos != null && videos.length() > 0) {
-                    java.util.List<String> all = new java.util.ArrayList<String>();
-                    String base = videos.optJSONObject(0).optString("baseUrl", "");
-                    if (base.length() > 0) {
-                        all.add(base);
-                    }
-                    JSONArray backups = videos.optJSONObject(0).optJSONArray("backupUrl");
-                    if (backups != null) {
-                        for (int i = 0; i < backups.length(); i++) {
-                            String b = backups.optString(i, "");
-                            if (b.length() > 0) {
-                                all.add(b);
-                            }
-                        }
-                    }
-                    collectUrls(all, candidates);
-                }
-                JSONArray audios = dash.optJSONArray("audio");
-                if (audios != null && audios.length() > 0) {
-                    java.util.List<String> audioAll = new java.util.ArrayList<String>();
-                    String abase = audios.optJSONObject(0).optString("baseUrl", "");
-                    if (abase.length() > 0) {
-                        audioAll.add(abase);
-                    }
-                    JSONArray abackups = audios.optJSONObject(0).optJSONArray("backupUrl");
-                    if (abackups != null) {
-                        for (int i = 0; i < abackups.length(); i++) {
-                            String b = abackups.optString(i, "");
-                            if (b.length() > 0) {
-                                audioAll.add(b);
-                            }
-                        }
-                    }
-                    java.util.List<String> audioCandidates = new java.util.ArrayList<String>();
-                    collectUrls(audioAll, audioCandidates);
-                    if (audioCandidates.size() > 0) {
-                        StringBuilder sb = new StringBuilder();
-                        for (int i = 0; i < audioCandidates.size(); i++) {
-                            if (i > 0) {
-                                sb.append('\n');
-                            }
-                            sb.append(audioCandidates.get(i));
-                        }
-                        audioUrl = sb.toString();
-                    }
-                }
-            }
-        }
-        int actualQn = data.optInt("quality", qn);
-        long durationMs = data.optLong("timelength", 0);
-        long lastCid = data.optLong("last_play_cid", 0);
-        int lastPlayMs = data.optInt("last_play_time", 0);
-        return new Object[]{candidates, actualQn, durationMs, lastCid, lastPlayMs, audioUrl};
+        return new Object[]{candidates, data.optInt("quality", qn),
+                data.optLong("timelength", 0), data.optLong("last_play_cid", 0),
+                data.optInt("last_play_time", 0), ""};
     }
+
 
     /**
      * 智能选流：内置 IJK 的 ffmpeg 没有 openssl，播不了 https。
