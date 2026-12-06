@@ -1421,20 +1421,8 @@ public class PlayerActivity extends Activity {
                         } catch (Throwable ignored) {
                         }
                     }
-                    // dash 双播放器音画校准：音频超前 400ms 即回拉，低频校准防断音
-                    if (mAudioPlayer != null) {
-                        try {
-                            long now = System.currentTimeMillis();
-                            if (now - mLastAudioSync >= 15000 && mAudioPlayer.isPlaying()) {
-                                long apos = mAudioPlayer.getCurrentPosition();
-                                if (Math.abs(apos - pos) > 2000) {
-                                    mLastAudioSync = now;
-                                    mAudioPlayer.seekTo((int) pos);
-                                }
-                            }
-                        } catch (Exception ignored) {
-                        }
-                    }
+                    // 注：不再周期性 seek 校准。官方旧版用单个 IJK 播放器（native dash 混流），
+                    // 双 MediaPlayer 方案做周期 seek 必然产生可闻卡顿；只在起播/拖动时对齐。
                 }
                 mHandler.postDelayed(this, 500);
             }
