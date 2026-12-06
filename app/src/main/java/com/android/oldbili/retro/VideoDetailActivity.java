@@ -81,15 +81,15 @@ public class VideoDetailActivity extends BaseActivity {
         // 外部 B 站链接（http/https VIEW）直达：从 data Uri 提取视频号
         final android.net.Uri data = getIntent().getData();
         if (data != null) {
-            new Thread(new Runnable() {
+            com.android.oldbili.retro.util.Threads.submit(new Runnable() {
                 @Override
                 public void run() {
                     parseExternalLink(data);
                 }
-            }).start();
+            });
             return;
         }
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -135,7 +135,7 @@ public class VideoDetailActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     /** 解析外部 B 站链接（bilibili.com / b23.tv / bili2233.cn），提取 bvid/aid 后加载 */
@@ -212,7 +212,7 @@ public class VideoDetailActivity extends BaseActivity {
 
     /** 番剧模式加载：选集列表 + 当前集的完整数据（stats/评论/赞币收藏全有） */
     private void loadSeason() {
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -256,7 +256,7 @@ public class VideoDetailActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     /** 切换番剧集数：重新拉当前集数据并刷新 */
@@ -266,7 +266,7 @@ public class VideoDetailActivity extends BaseActivity {
         }
         mSeasonEpIndex = index;
         final com.android.oldbili.retro.api.BangumiApi.BangumiEpisode ep = mSeasonEps.get(index);
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -292,7 +292,7 @@ public class VideoDetailActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     /** 番剧追番/取消追番 */
@@ -304,7 +304,7 @@ public class VideoDetailActivity extends BaseActivity {
         }
         final boolean isTv = mSeasonType == BangumiListActivity.TYPE_TV;
         final boolean toFollow = btn.getText().toString().startsWith("追");
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -333,7 +333,7 @@ public class VideoDetailActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     private void fill() {
@@ -395,7 +395,7 @@ public class VideoDetailActivity extends BaseActivity {
             ((TextView) findViewById(R.id.up_name)).setText(mDetail.upName);
             // 昵称下小字：粉丝数 · 投稿数（先显示粉丝，投稿数后补，避免卡 10 秒）
             final TextView upMeta = (TextView) findViewById(R.id.up_meta);
-            new Thread(new Runnable() {
+            com.android.oldbili.retro.util.Threads.submit(new Runnable() {
                 @Override
                 public void run() {
                     // 详情页必须秒开：所有请求 4 秒超时且不重试
@@ -441,7 +441,7 @@ public class VideoDetailActivity extends BaseActivity {
                         com.android.oldbili.retro.net.HttpUtil.clearQuickTimeout();
                     }
                 }
-            }).start();
+            });
             upRow.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -643,7 +643,7 @@ public class VideoDetailActivity extends BaseActivity {
     }
 
     private void loadRelated() {
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -682,14 +682,14 @@ public class VideoDetailActivity extends BaseActivity {
                 } catch (Exception ignored) {
                 }
             }
-        }).start();
+        });
     }
 
     private void loadOnline() {
         if (!Sp.getBoolean(Sp.SET_PLAYER_SHOW_ONLINE, false)) {
             return;
         }
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 final String online = VideoApi.getOnline(mDetail.aid,
@@ -703,14 +703,14 @@ public class VideoDetailActivity extends BaseActivity {
                     }
                 });
             }
-        }).start();
+        });
     }
 
     private void loadFollowState() {
         if (!HttpUtil.isLoggedIn()) {
             return;
         }
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 final int[] pair = UserApi.getRelationPair(mDetail.upMid);
@@ -723,7 +723,7 @@ public class VideoDetailActivity extends BaseActivity {
                     }
                 });
             }
-        }).start();
+        });
     }
 
     private void updateFollowButton() {
@@ -747,7 +747,7 @@ public class VideoDetailActivity extends BaseActivity {
             return;
         }
         final boolean toFollow = !UserApi.isFollowed(mFollowRelation);
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -777,7 +777,7 @@ public class VideoDetailActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     private void doLike() {
@@ -786,7 +786,7 @@ public class VideoDetailActivity extends BaseActivity {
             startActivity(new Intent(this, LoginActivity.class));
             return;
         }
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -817,7 +817,7 @@ public class VideoDetailActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     private void doCoin() {
@@ -832,7 +832,7 @@ public class VideoDetailActivity extends BaseActivity {
                         new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, final int which) {
-                                new Thread(new Runnable() {
+                                com.android.oldbili.retro.util.Threads.submit(new Runnable() {
                                     @Override
                                     public void run() {
                                         try {
@@ -852,7 +852,7 @@ public class VideoDetailActivity extends BaseActivity {
                                             });
                                         }
                                     }
-                                }).start();
+                                });
                             }
                         })
                 .setNegativeButton(R.string.cancel, null)
@@ -865,7 +865,7 @@ public class VideoDetailActivity extends BaseActivity {
             startActivity(new Intent(this, LoginActivity.class));
             return;
         }
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -886,7 +886,7 @@ public class VideoDetailActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     private void showFavoriteDialog(final List<FavoriteFolder> folders) {
@@ -915,7 +915,7 @@ public class VideoDetailActivity extends BaseActivity {
                                             if (title.length() == 0) {
                                                 return;
                                             }
-                                            new Thread(new Runnable() {
+                                            com.android.oldbili.retro.util.Threads.submit(new Runnable() {
                                                 @Override
                                                 public void run() {
                                                     try {
@@ -939,14 +939,14 @@ public class VideoDetailActivity extends BaseActivity {
                                                         });
                                                     }
                                                 }
-                                            }).start();
+                                            });
                                         }
                                     })
                                     .setNegativeButton(R.string.cancel, null)
                                     .show();
                         } else if (which == folders.size() + 1) {
                             // 取消收藏：遍历所有收藏夹移除
-                            new Thread(new Runnable() {
+                            com.android.oldbili.retro.util.Threads.submit(new Runnable() {
                                 @Override
                                 public void run() {
                                     int ok = 0;
@@ -966,7 +966,7 @@ public class VideoDetailActivity extends BaseActivity {
                                         }
                                     });
                                 }
-                            }).start();
+                            });
                         } else {
                             doAddFav(folders.get(which).id);
                         }
@@ -977,7 +977,7 @@ public class VideoDetailActivity extends BaseActivity {
     }
 
     private void doAddFav(final long folderId) {
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -997,7 +997,7 @@ public class VideoDetailActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     private void doWatchLater() {
@@ -1006,7 +1006,7 @@ public class VideoDetailActivity extends BaseActivity {
             startActivity(new Intent(this, LoginActivity.class));
             return;
         }
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -1030,7 +1030,7 @@ public class VideoDetailActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     private void doShare() {
