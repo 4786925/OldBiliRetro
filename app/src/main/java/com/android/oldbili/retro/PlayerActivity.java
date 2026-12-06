@@ -161,6 +161,9 @@ public class PlayerActivity extends Activity {
             com.android.oldbili.retro.util.Sp.putString(
                     com.android.oldbili.retro.util.Sp.SET_PLAYER_CORE, "external");
         }
+        if (getIntent() != null && getIntent().getBooleanExtra("force_lite_danmaku", false)) {
+            com.android.oldbili.retro.util.Sp.putBoolean("set_danmaku_lite", true);
+        }
         if (getIntent() != null && getIntent().getBooleanExtra("force_cache", false)) {
             com.android.oldbili.retro.util.PlaybackCacheUtil.setCacheEnabled(true);
         }
@@ -258,6 +261,7 @@ public class PlayerActivity extends Activity {
             // 普通 View：和视频 SurfaceView 同属一个 Window，透明背景可正常叠在
             // 视频挖孔上；这是模拟器专用的“视频+弹幕同层合成”方案。
             mSimpleDanmaku = new SimpleDanmakuView(this);
+            mSimpleDanmaku.applyConfig();
             mDanmakuView = mSimpleDanmaku;
         } else {
             // 真机：DanmakuView 是 SurfaceView 透明覆盖层（setZOrderMediaOverlay +
@@ -1943,6 +1947,9 @@ public class PlayerActivity extends Activity {
 
     @Override
     protected void onResume() {
+        if (mSimpleDanmaku != null) {
+            mSimpleDanmaku.applyConfig();
+        }
         super.onResume();
         if (mOrientationListener != null && Sp.getBoolean(Sp.SET_AUTO_ROTATE, true)) {
             mOrientationListener.enable();
