@@ -532,6 +532,9 @@ public class PlayerActivity extends Activity {
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "framedrop",
                 Sp.getBoolean(Sp.SET_DECODER_FRAMEDROP, true) ? 4 : -1);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "start-on-prepared", 1);
+        player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "max-buffer-size", 15 * 1024 * 1024);
+        player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "probesize", 32768);
+        player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "analyzeduration", 1000000);
         // 变速需要 SoundTouch，否则部分设备 setSpeed 静默无效
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "soundtouch", 1);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "http-detect-range-support", 1);
