@@ -456,7 +456,7 @@ public class HttpUtil {
                     invalidateBuvid3();
                     if (attempt < MAX_RETRY) {
                         try {
-                            Thread.sleep(700L * (attempt + 1));
+                            Thread.sleep(Math.min(2000L, 400L * (attempt + 1)));
                         } catch (InterruptedException ignored) {
                         }
                         continue;

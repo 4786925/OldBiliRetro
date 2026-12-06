@@ -519,6 +519,9 @@ public class PlayerActivity extends Activity {
                 com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 9 ? -1
                         : (Sp.getBoolean(Sp.SET_DECODER_FRAMEDROP, true) ? 4 : -1));
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "start-on-prepared", 1);
+        player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "max-buffer-size", 15 * 1024 * 1024);
+        player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "probesize", 32768);
+        player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "analyzeduration", 1000000);
         // 变速需要 SoundTouch，否则部分设备 setSpeed 静默无效
         // SoundTouch 变速处理很吃 CPU，2.x 老设备关闭（牺牲变速）
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "soundtouch",
@@ -2014,6 +2017,7 @@ public class PlayerActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        com.android.oldbili.retro.util.CanvasRenderer.release();
         super.onDestroy();
         mHandler.removeCallbacksAndMessages(null);
         if (mOrientationListener != null) {

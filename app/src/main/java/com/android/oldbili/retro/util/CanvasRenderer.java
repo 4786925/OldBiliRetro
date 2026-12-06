@@ -108,4 +108,18 @@ public class CanvasRenderer {
             }
         }
     }
+
+    /** 页面销毁时释放复用的整帧 Bitmap */
+    public static synchronized void release() {
+        if (sBitmap != null) {
+            try {
+                sBitmap.recycle();
+            } catch (Throwable ignored) {
+            }
+            sBitmap = null;
+        }
+        sWidth = 0;
+        sHeight = 0;
+    }
+
 }
