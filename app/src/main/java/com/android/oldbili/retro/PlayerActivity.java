@@ -617,7 +617,7 @@ public class PlayerActivity extends Activity {
                         final String audioUrl = play.length > 5 ? String.valueOf(play[5]) : "";
                         mCurrentQn = com.android.oldbili.retro.util.NumberUtil.safeInt(String.valueOf(play[1]), defaultQn);
                         // 服务端把请求档位降级了：明确告知用户
-                        if (mCurrentQn < defaultQn) {
+                        if (qualityRequestedExists(defaultQn) && mCurrentQn < defaultQn) {
                             final String dg = "当前仅可播放 "
                                     + BiliApi.qualityName(mCurrentQn) + "（服务端已降级）";
                             runOnUiThread(new Runnable() {
@@ -673,7 +673,7 @@ public class PlayerActivity extends Activity {
                     final String audioUrl = play.length > 5 ? String.valueOf(play[5]) : "";
                     mCurrentQn = com.android.oldbili.retro.util.NumberUtil.safeInt(String.valueOf(play[1]), defaultQn);
                     // 服务端降级提示（同一视频短时间内重复请求 playurl 会被限流降档）
-                    if (mCurrentQn < defaultQn) {
+                    if (qualityRequestedExists(defaultQn) && mCurrentQn < defaultQn) {
                         final String dg = "当前仅可播放 "
                                 + BiliApi.qualityName(mCurrentQn) + "（服务端已降级）";
                         runOnUiThread(new Runnable() {
@@ -2215,6 +2215,25 @@ public class PlayerActivity extends Activity {
             header.append("Cookie: ").append(cookie).append("\r\n");
         }
         return header.toString();
+    }
+
+
+    /** 请求档位是否真的在服务端 accept_quality 里：不存在就不算降级 */
+    private boolean qualityRequestedExists(int qn) {
+        String accept = VideoApi.sLastAcceptQuality;
+        if (accept == null || accept.length() == 0) {
+            return true;
+        }
+        String[] parts = accept.split(",");
+        for (int i = 0; i < parts.length; i++) {
+            try {
+                if (Integer.parseInt(parts[i].trim()) == qn) {
+                    return true;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
     }
 
 }
