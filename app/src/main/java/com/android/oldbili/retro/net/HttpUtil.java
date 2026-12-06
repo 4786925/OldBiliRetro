@@ -1056,4 +1056,30 @@ public class HttpUtil {
             line.write(b);
         }
     }
+
+    /** Read Date header from a plain HTTP endpoint; returns 0 on failure. */
+    public static long fetchServerTimeMs() {
+        java.net.HttpURLConnection conn = null;
+        try {
+            java.net.URL u = new java.net.URL("http://api.bilibili.com/x/web-interface/nav");
+            conn = (java.net.HttpURLConnection) u.openConnection();
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("User-Agent", USER_AGENT);
+            conn.getResponseCode();
+            long d = conn.getDate();
+            return d > 0 ? d : 0;
+        } catch (Throwable ignored) {
+            return 0;
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.disconnect();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
 }
