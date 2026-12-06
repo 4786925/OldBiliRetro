@@ -395,6 +395,8 @@ public class PlayerActivity extends Activity {
         mPlaybackStarted = true;
         mFirstPlay = false;
         mLoadingLayout.setVisibility(View.GONE);
+        mAudioSyncTarget = mPendingSeekMs > 0 ? mPendingSeekMs
+                : (mStartSeekMs > 0 ? mStartSeekMs : 0);
         mPlayer.start();
         // 音轨已就绪：延迟 350ms 再出声——视频首帧渲染需要时间，
         // 若同步 start，声音会比画面早 0.3 秒左右（人耳明显）
@@ -405,11 +407,12 @@ public class PlayerActivity extends Activity {
                     try {
                         if (mAudioPlayer != null) {
                             mAudioPlayer.start();
-                            long target = mPendingSeekMs > 0 ? mPendingSeekMs
-                                    : (mStartSeekMs > 0 ? mStartSeekMs : 0);
+                            long target = mAudioSyncTarget > 0 ? mAudioSyncTarget
+                                    : (mPlayer != null ? mPlayer.getCurrentPosition() : 0);
                             if (target > 0) {
                                 mAudioPlayer.seekTo((int) target);
                             }
+                            android.util.Log.i("Player", "audio start target=" + target);
                         }
                     } catch (Exception ignored) {
                     }
@@ -847,6 +850,7 @@ public class PlayerActivity extends Activity {
     private boolean mAudioReady;
     private boolean mAudioFocusLost;
     private int mAudioStallChecks;
+    private long mAudioSyncTarget;
     private Object mAudioFocusListener;
 
     private void handleAudioFocus(int focusChange) {
@@ -923,11 +927,14 @@ public class PlayerActivity extends Activity {
                     if (mPlayer != null && mPrepared) {
                         try {
                             mAudioPlayer.start();
-                            long target = mPendingSeekMs > 0 ? mPendingSeekMs
-                                    : (mStartSeekMs > 0 ? mStartSeekMs : 0);
+                            long target = mAudioSyncTarget > 0 ? mAudioSyncTarget
+                                    : (mPendingSeekMs > 0 ? mPendingSeekMs
+                                    : (mStartSeekMs > 0 ? mStartSeekMs
+                                    : (mPlayer != null ? mPlayer.getCurrentPosition() : 0)));
                             if (target > 0) {
                                 mAudioPlayer.seekTo((int) target);
                             }
+                            android.util.Log.i("Player", "audio prepared start target=" + target);
                         } catch (Exception ignored) {
                         }
                     }
@@ -1407,16 +1414,6 @@ public class PlayerActivity extends Activity {
                                     long vpos = mPlayer.getCurrentPosition();
                                     mAudioPlayer.seekTo((int) vpos);
                                     mAudioPlayer.start();
-                                } else if (mAudioStallChecks == 4) {
-                                    android.util.Log.w("Player", "音轨持续无声，回退单流");
-                                    Sp.putBoolean("force_durl_once", true);
-                                    Intent restart = new Intent(PlayerActivity.this, PlayerActivity.class);
-                                    restart.putExtras(getIntent());
-                                    restart.putExtra("quality_override", mCurrentQn);
-                                    restart.putExtra("seek_ms", mPlayer.getCurrentPosition());
-                                    restart.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                    finish();
-                                    startActivity(restart);
                                 }
                             } else {
                                 mAudioStallChecks = 0;
@@ -1430,7 +1427,7 @@ public class PlayerActivity extends Activity {
                             long now = System.currentTimeMillis();
                             if (now - mLastAudioSync >= 6000 && mAudioPlayer.isPlaying()) {
                                 long apos = mAudioPlayer.getCurrentPosition();
-                                if (apos - pos > 400) {
+                                if (apos - pos > 400 || pos - apos > 1500) {
                                     mLastAudioSync = now;
                                     mAudioPlayer.seekTo((int) pos);
                                 }
