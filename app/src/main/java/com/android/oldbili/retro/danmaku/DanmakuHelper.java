@@ -40,11 +40,12 @@ public class DanmakuHelper {
                 || Runtime.getRuntime().maxMemory() < 96L * 1024 * 1024;
         if (lowEnd) {
             config.setDanmakuStyle(DanmakuGlobalConfig.DANMAKU_STYLE_NONE);
-            config.setMaximumVisibleSizeInScreen(300);
+            config.setMaximumVisibleSizeInScreen(120);
             config.setDuplicateMergingEnabled(true);
         } else {
             // 描边，弹幕字号固定按 25（DANMAKU_MEDIUM_TEXTSIZE）基准再乘用户倍率
             config.setDanmakuStyle(DanmakuGlobalConfig.DANMAKU_STYLE_STROKEN, 3f);
+            config.setMaximumVisibleSizeInScreen(300);
         }
 
         float alpha = Sp.getFloat(Sp.SET_DANMAKU_ALPHA, 0.6f);
@@ -78,10 +79,11 @@ public class DanmakuHelper {
         int maxLines = Sp.getInt(Sp.SET_DANMAKU_MAXLINE, 0);
         if (maxLines > 0) {
             Map<Integer, Integer> lines = new HashMap<Integer, Integer>();
+            int fixedLines = Math.max(1, Math.min(3, maxLines));
             lines.put(BaseDanmaku.TYPE_SCROLL_RL, maxLines);
             lines.put(BaseDanmaku.TYPE_SCROLL_LR, maxLines);
-            lines.put(BaseDanmaku.TYPE_FIX_TOP, maxLines);
-            lines.put(BaseDanmaku.TYPE_FIX_BOTTOM, maxLines);
+            lines.put(BaseDanmaku.TYPE_FIX_TOP, fixedLines);
+            lines.put(BaseDanmaku.TYPE_FIX_BOTTOM, fixedLines);
             config.setMaximumLines(lines);
         }
     }
@@ -423,8 +425,10 @@ public class DanmakuHelper {
                     final BaseDanmakuParser parser = fetchParser(cid, durationMs);
                     final List<SimpleDanmakuView.Item> list =
                             new ArrayList<SimpleDanmakuView.Item>();
+                    int nTop = 0, nBottom = 0, nScroll = 0, nSkip = 0;
                     if (parser instanceof ListParser) {
                         List<String[]> fields = ((ListParser) parser).fields();
+                        boolean forceScroll = Sp.getBoolean(Sp.SET_DANMAKU_FORCE_SCROLL, false);
                         if (fields != null) {
                             for (int i = 0; i < fields.size(); i++) {
                                 String[] f = fields.get(i);
@@ -432,9 +436,31 @@ public class DanmakuHelper {
                                     SimpleDanmakuView.Item item = new SimpleDanmakuView.Item();
                                     item.time = (long) (Float.parseFloat(f[0]) * 1000);
                                     int mode = parseInt(f[1], 1);
-                                    item.type = mode == 5 ? BaseDanmaku.TYPE_FIX_TOP
-                                            : (mode == 4 ? BaseDanmaku.TYPE_FIX_BOTTOM
-                                            : BaseDanmaku.TYPE_SCROLL_RL);
+                                    switch (mode) {
+                                        case 4:
+                                            item.type = forceScroll ? BaseDanmaku.TYPE_SCROLL_RL
+                                                    : BaseDanmaku.TYPE_FIX_BOTTOM;
+                                            nBottom++;
+                                            break;
+                                        case 5:
+                                            item.type = forceScroll ? BaseDanmaku.TYPE_SCROLL_RL
+                                                    : BaseDanmaku.TYPE_FIX_TOP;
+                                            nTop++;
+                                            break;
+                                        case 6:
+                                            item.type = BaseDanmaku.TYPE_SCROLL_LR;
+                                            nScroll++;
+                                            break;
+                                        case 7:
+                                        case 8:
+                                        case 9:
+                                            nSkip++;
+                                            continue;
+                                        default:
+                                            item.type = BaseDanmaku.TYPE_SCROLL_RL;
+                                            nScroll++;
+                                            break;
+                                    }
                                     item.size = Float.parseFloat(f[2]);
                                     int color = parseInt(f[3], 0xFFFFFF);
                                     item.color = color <= 0 ? Color.WHITE : color;
@@ -448,7 +474,11 @@ public class DanmakuHelper {
                             }
                         }
                     }
-                    report(status, "弹幕就绪 " + list.size() + " 条（模拟器渲染）");
+                    android.util.Log.i("Danmaku", "弹幕统计(精简) total=" + list.size()
+                            + " top=" + nTop + " bottom=" + nBottom
+                            + " scroll=" + nScroll + " skip=" + nSkip);
+                    report(status, "弹幕就绪 " + list.size() + " 条（精简） top=" + nTop
+                            + " bottom=" + nBottom + " scroll=" + nScroll + " skip=" + nSkip);
                     final List<SimpleDanmakuView.Item> finalList = list;
                     view.post(new Runnable() {
                         @Override

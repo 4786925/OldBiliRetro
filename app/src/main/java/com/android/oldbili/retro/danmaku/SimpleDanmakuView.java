@@ -5,9 +5,13 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.SystemClock;
+import android.util.AttributeSet;
 import android.view.View;
 
+import com.android.oldbili.retro.util.Sp;
+
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import master.flame.danmaku.controller.DrawHandler;
@@ -17,11 +21,7 @@ import master.flame.danmaku.danmaku.model.IDanmakus;
 import master.flame.danmaku.danmaku.parser.BaseDanmakuParser;
 
 /**
- * 模拟器兼容弹幕层：普通 View（不是 SurfaceView / TextureView），
- * 直接画在应用窗口里，和 TextureView 视频同层合成。
- *
- * 这样不会出现“弹幕 Surface 整层不透明把视频盖黑”的模拟器 GPU 问题。
- * 功能是精简版：滚动/顶部/底部弹幕、暂停、seek、隐藏。
+ * 精简弹幕层：普通 View 自绘，按轨道分配位置，支持设置里的行数/字号/透明度/速度。
  */
 public class SimpleDanmakuView extends View implements IDanmakuView {
 
@@ -32,7 +32,14 @@ public class SimpleDanmakuView extends View implements IDanmakuView {
         public float size = 20f;
         public int type = BaseDanmaku.TYPE_SCROLL_RL;
         public String userHash;
+
+        /* 排版缓存：避免每帧重新分配轨道 */
+        public int track = -1;
+        public boolean dropped;
     }
+
+    private static final long FIX_DURATION_MS = 4500L;
+    private static final float GAP_PX = 8f;
 
     private final List<Item> mItems = new ArrayList<Item>();
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -42,13 +49,96 @@ public class SimpleDanmakuView extends View implements IDanmakuView {
     private long mCurrentPosition;
     private boolean mPrepared;
 
+    private int mMaxLinesCfg;
+    private float mUserSize = 1.0f;
+    private float mUserAlpha = 0.6f;
+    private float mUserSpeed = 1.0f;
+    private boolean mAllowOverlap;
+    private float mDensity = 1f;
+
+    private int mLines;
+    private float mLineHeight;
+    private float mScrollWindowMs = 8000f;
+
+    private long[] mScrollFreeAt;
+    private long[] mTopBusyUntil;
+    private long[] mBottomBusyUntil;
+
     public SimpleDanmakuView(Context context) {
         super(context);
+        init();
+    }
+
+    public SimpleDanmakuView(Context context, AttributeSet attrs) {
+        super(context, attrs);
+        init();
+    }
+
+    private void init() {
         setBackgroundColor(Color.TRANSPARENT);
         setWillNotDraw(false);
         mPaint.setColor(Color.WHITE);
         mPaint.setTextSize(20f);
-        mPaint.setShadowLayer(3f, 1f, 1f, Color.BLACK);
+        mPaint.setShadowLayer(2f, 1f, 1f, Color.BLACK);
+        mDensity = getResources().getDisplayMetrics().density;
+        applyConfig();
+    }
+
+    /** 读取弹幕设置并重建轨道；播放器构造后和从设置返回时调用。 */
+    public void applyConfig() {
+        try {
+            mMaxLinesCfg = Sp.getInt(Sp.SET_DANMAKU_MAXLINE, 0);
+            mUserSize = Sp.getFloat(Sp.SET_DANMAKU_SIZE, 1.0f);
+            mUserAlpha = Sp.getFloat(Sp.SET_DANMAKU_ALPHA, 0.6f);
+            mUserSpeed = Sp.getFloat(Sp.SET_DANMAKU_SPEED, 1.0f);
+            mAllowOverlap = Sp.getBoolean(Sp.SET_DANMAKU_OVERLAP, false);
+        } catch (Throwable ignored) {
+        }
+        mDensity = getResources().getDisplayMetrics().density;
+        if (mUserAlpha <= 0f) {
+            mUserAlpha = 0.6f;
+        }
+        if (mUserSpeed <= 0f) {
+            mUserSpeed = 1.0f;
+        }
+        mScrollWindowMs = 8000f / mUserSpeed;
+        layoutTracks();
+        resetAssignments();
+        invalidate();
+    }
+
+    private void layoutTracks() {
+        int h = getHeight();
+        if (h <= 0) {
+            return;
+        }
+        mPaint.setTextSize(Math.max(8f, 25f * (mDensity - 0.6f) * mUserSize));
+        Paint.FontMetrics fm = mPaint.getFontMetrics();
+        float baseH = fm.bottom - fm.top;
+        float lineH = baseH + Math.max(2f, baseH * 0.15f);
+        int byScreen = Math.max(1, (int) (h / lineH));
+        mLines = (mMaxLinesCfg > 0) ? Math.min(mMaxLinesCfg, byScreen) : byScreen;
+        mLineHeight = h / (float) mLines;
+        mScrollFreeAt = new long[mLines];
+        mTopBusyUntil = new long[mLines];
+        mBottomBusyUntil = new long[mLines];
+    }
+
+    private void resetAssignments() {
+        for (int i = 0; i < mItems.size(); i++) {
+            Item item = mItems.get(i);
+            item.track = -1;
+            item.dropped = false;
+        }
+        if (mScrollFreeAt != null) {
+            Arrays.fill(mScrollFreeAt, 0L);
+        }
+        if (mTopBusyUntil != null) {
+            Arrays.fill(mTopBusyUntil, 0L);
+        }
+        if (mBottomBusyUntil != null) {
+            Arrays.fill(mBottomBusyUntil, 0L);
+        }
     }
 
     public void setItems(List<Item> list) {
@@ -56,8 +146,52 @@ public class SimpleDanmakuView extends View implements IDanmakuView {
         if (list != null) {
             mItems.addAll(list);
         }
+        resetAssignments();
         mPrepared = true;
         invalidate();
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        layoutTracks();
+        resetAssignments();
+    }
+
+    private int pickScrollTrack(long t) {
+        if (mScrollFreeAt == null) {
+            return -1;
+        }
+        for (int i = 0; i < mLines; i++) {
+            if (t >= mScrollFreeAt[i]) {
+                return i;
+            }
+        }
+        return mAllowOverlap ? (int) (Math.abs(t / 97) % mLines) : -1;
+    }
+
+    private int pickTopTrack(long t) {
+        if (mTopBusyUntil == null) {
+            return -1;
+        }
+        for (int i = 0; i < mLines; i++) {
+            if (t >= mTopBusyUntil[i]) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private int pickBottomTrack(long t) {
+        if (mBottomBusyUntil == null) {
+            return -1;
+        }
+        for (int i = mLines - 1; i >= 0; i--) {
+            if (t >= mBottomBusyUntil[i]) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     @Override
@@ -66,49 +200,77 @@ public class SimpleDanmakuView extends View implements IDanmakuView {
         if (mItems.isEmpty() || getWidth() <= 0 || getHeight() <= 0) {
             return;
         }
+        if (mScrollFreeAt == null || mScrollFreeAt.length != mLines) {
+            layoutTracks();
+            resetAssignments();
+        }
         long pos = currentPosition();
-        int lines = Math.max(1, getHeight() / 30);
-        float lineHeight = (float) getHeight() / lines;
-        long windowMs = 8000L;
-        int drawn = 0;
-        for (int i = 0; i < mItems.size() && drawn < 120; i++) {
+        for (int i = 0; i < mItems.size(); i++) {
             Item item = mItems.get(i);
-            if (item == null || item.text == null) {
+            if (item == null || item.text == null || item.text.length() == 0 || item.dropped) {
                 continue;
             }
             long t = item.time;
-            if (t > pos || pos - t > windowMs) {
+            if (t > pos || pos - t > mScrollWindowMs) {
                 continue;
             }
-            float size = item.size > 0 ? item.size : 20f;
-            if (size > 30f) {
-                size = 30f;
+            float size = (item.size > 0 ? item.size : 25f) * (mDensity - 0.6f) * mUserSize;
+            if (size < 8f) {
+                size = 8f;
             }
             mPaint.setTextSize(size);
             mPaint.setColor(item.color == 0 ? Color.WHITE : item.color);
-            mPaint.setAlpha(255);
+            mPaint.setAlpha((int) (255 * mUserAlpha));
+
             String text = item.text;
             float tw = mPaint.measureText(text);
+
+            if (item.track < 0) {
+                if (item.type == BaseDanmaku.TYPE_FIX_TOP) {
+                    int tr = pickTopTrack(t);
+                    if (tr < 0) {
+                        item.dropped = true;
+                        continue;
+                    }
+                    mTopBusyUntil[tr] = t + FIX_DURATION_MS;
+                    item.track = tr;
+                } else if (item.type == BaseDanmaku.TYPE_FIX_BOTTOM) {
+                    int tr = pickBottomTrack(t);
+                    if (tr < 0) {
+                        item.dropped = true;
+                        continue;
+                    }
+                    mBottomBusyUntil[tr] = t + FIX_DURATION_MS;
+                    item.track = tr;
+                } else {
+                    int tr = pickScrollTrack(t);
+                    if (tr < 0) {
+                        item.dropped = true;
+                        continue;
+                    }
+                    item.track = tr;
+                    float v = (getWidth() + tw) / mScrollWindowMs;
+                    mScrollFreeAt[tr] = t + (long) ((tw + GAP_PX) / v);
+                }
+            }
+
             float x;
             float y;
             if (item.type == BaseDanmaku.TYPE_FIX_TOP) {
                 x = (getWidth() - tw) / 2f;
-                y = lineHeight;
+                y = mLineHeight * (item.track + 1);
             } else if (item.type == BaseDanmaku.TYPE_FIX_BOTTOM) {
                 x = (getWidth() - tw) / 2f;
-                y = getHeight() - lineHeight * 0.4f;
+                y = getHeight() - mLineHeight * item.track - mLineHeight * 0.25f;
             } else {
-                float progress = (float) (pos - t) / windowMs;
+                float progress = (float) (pos - t) / mScrollWindowMs;
                 x = getWidth() - progress * (getWidth() + tw);
-                int line = Math.abs((item.userHash != null ? item.userHash.hashCode()
-                        : text.hashCode())) % lines;
-                y = lineHeight * (line + 1);
+                y = mLineHeight * (item.track + 1);
             }
             canvas.drawText(text, x, y, mPaint);
-            drawn++;
         }
         if (mPlaying) {
-            postInvalidateDelayed(33);
+            postInvalidateDelayed(50);
         }
     }
 
@@ -162,6 +324,7 @@ public class SimpleDanmakuView extends View implements IDanmakuView {
         mCurrentPosition = ms == null ? 0 : ms;
         mBasePosition = mCurrentPosition;
         mBaseRealtime = SystemClock.uptimeMillis();
+        resetAssignments();
         invalidate();
     }
 
