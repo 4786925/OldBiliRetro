@@ -104,6 +104,8 @@ public class PlayerActivity extends Activity {
     private boolean mExitToastShown;
     private Runnable mClearExitFlagRunnable;
     private boolean mUserSeeking;
+    private boolean mWasPlayingBeforeSeek;
+    private boolean mSeeking;
     private boolean mLongPressSpeed;
     /** 当前倍速（准备完成后要重新应用，否则会被重置为 1.0） */
     private float mSpeed = 1f;
@@ -363,6 +365,9 @@ public class PlayerActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
+                        if (mSeeking) {
+                            return; // seek 期间的伪完成事件
+                        }
                         if (Sp.getBoolean(Sp.SET_PLAYER_LOOP, false) && !mIsLive) {
                             // 洗脑循环
                             mPlayer.seekTo(0);
@@ -1127,6 +1132,7 @@ public class PlayerActivity extends Activity {
             @Override
             public void onStartTrackingTouch(SeekBar seekBar) {
                 mUserSeeking = true;
+                mWasPlayingBeforeSeek = mPlayer != null && mPlayer.isPlaying();
             }
 
             @Override
@@ -1134,6 +1140,7 @@ public class PlayerActivity extends Activity {
                 mUserSeeking = false;
                 if (mPlayer != null && mPrepared && !mIsLive) {
                     long target = mPlayer.getDuration() * seekBar.getProgress() / 1000;
+                    mSeeking = true;
                     mPlayer.seekTo(target);
                     if (mAudioPlayer != null) {
                         try {
@@ -1142,6 +1149,27 @@ public class PlayerActivity extends Activity {
                         }
                     }
                     DanmakuHelper.seekTo(mDanmakuView, target);
+                    // seek 后保活：期间 IJK 可能暂停或误报完成，恢复成拖动前的播放状态
+                    mHandler.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            mSeeking = false;
+                            try {
+                                if (mWasPlayingBeforeSeek && mPlayer != null && mPrepared
+                                        && mPlayer.getCurrentPosition() < mPlayer.getDuration() - 1200) {
+                                    if (!mPlayer.isPlaying()) {
+                                        mPlayer.start();
+                                    }
+                                    if (mAudioPlayer != null && !mAudioPlayer.isPlaying()) {
+                                        mAudioPlayer.start();
+                                    }
+                                    DanmakuHelper.resume(mDanmakuView);
+                                    mBtnPlay.setImageResource(R.drawable.ic_pause);
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    }, 700);
                 }
             }
         });
