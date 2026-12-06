@@ -29,6 +29,8 @@ public class ImageLoader {
     private final Context mContext;
     private final LruCache<String, Bitmap> mMemCache;
     private final ExecutorService mPool;
+    private final java.util.Map<String, java.util.List<android.widget.ImageView>> mInFlight =
+            new java.util.HashMap<String, java.util.List<android.widget.ImageView>>();
     private File mDiskDir;
 
     public static void init(Context context) {
@@ -180,22 +182,40 @@ public class ImageLoader {
             return;
         }
 
+        final java.util.List<android.widget.ImageView> waiters;
+        synchronized (mInFlight) {
+            java.util.List<android.widget.ImageView> existing = mInFlight.get(realUrl);
+            if (existing != null) {
+                existing.add(view);
+                return;
+            }
+            waiters = new java.util.ArrayList<android.widget.ImageView>();
+            waiters.add(view);
+            mInFlight.put(realUrl, waiters);
+        }
         mPool.execute(new Runnable() {
             @Override
             public void run() {
                 final Bitmap bitmap = loadBitmap(realUrl);
+                synchronized (mInFlight) {
+                    mInFlight.remove(realUrl);
+                }
                 if (bitmap == null) {
                     return;
                 }
-                final Object tag = view.getTag();
-                view.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (realUrl.equals(view.getTag()) || (tag != null && tag.equals(view.getTag()))) {
-                            view.setImageBitmap(bitmap);
+                for (int i = 0; i < waiters.size(); i++) {
+                    final android.widget.ImageView v = waiters.get(i);
+                    final Object tag = v.getTag();
+                    v.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (realUrl.equals(v.getTag())
+                                    || (tag != null && tag.equals(v.getTag()))) {
+                                v.setImageBitmap(bitmap);
+                            }
                         }
-                    }
-                });
+                    });
+                }
             }
         });
     }

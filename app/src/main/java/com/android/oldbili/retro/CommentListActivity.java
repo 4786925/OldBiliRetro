@@ -197,7 +197,7 @@ public class CommentListActivity extends BaseActivity {
 
     private void startLoad() {
         if (mOid <= 0 && mBvid != null && mBvid.length() > 0) {
-            new Thread(new Runnable() {
+            com.android.oldbili.retro.util.Threads.submit(new Runnable() {
                 @Override
                 public void run() {
                     try {
@@ -215,7 +215,7 @@ public class CommentListActivity extends BaseActivity {
                     } catch (Exception ignored) {
                     }
                 }
-            }).start();
+            });
             return;
         }
         mCursor = "";
@@ -261,7 +261,7 @@ public class CommentListActivity extends BaseActivity {
         if (mComments.isEmpty()) {
             mListPage.showLoading("加载中…");
         }
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -363,7 +363,7 @@ public class CommentListActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     @Override
@@ -421,7 +421,7 @@ public class CommentListActivity extends BaseActivity {
         final boolean hadPicture = mHadPicture || mPictureBytes != null;
         mHadPicture = false;
         mInput.setText("");
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -504,7 +504,7 @@ public class CommentListActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
         InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         if (imm != null) {
             imm.hideSoftInputFromWindow(mInput.getWindowToken(), 0);
@@ -559,7 +559,7 @@ public class CommentListActivity extends BaseActivity {
     }
 
     private void deleteComment(final Comment comment) {
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -585,7 +585,7 @@ public class CommentListActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     private void showReplyInput(final Comment comment) {
@@ -623,7 +623,7 @@ public class CommentListActivity extends BaseActivity {
     }
 
     private void sendReply(final long rootRpid, final long parentRpid, final String text) {
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -660,7 +660,7 @@ public class CommentListActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     private void doLikeComment(final Comment comment) {
@@ -674,7 +674,7 @@ public class CommentListActivity extends BaseActivity {
         comment.like = Math.max(0, comment.like + (wantLike ? 1 : -1));
         comment.action = wantLike ? 1 : 0;
         refreshCommentList();
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -705,7 +705,7 @@ public class CommentListActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     /** 重建主评论列表（保持当前滚动位置） */
@@ -764,7 +764,7 @@ public class CommentListActivity extends BaseActivity {
         mSubs.clear();
         mSubPage = 1;
         mSubHasMore = true;
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -788,7 +788,7 @@ public class CommentListActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     /** 打开/更新楼中楼对话框 */
@@ -977,7 +977,7 @@ public class CommentListActivity extends BaseActivity {
         }
         mSubLoading = true;
         final int page = mSubPage + 1;
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -1004,7 +1004,7 @@ public class CommentListActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     /** 回复楼中楼成功后：立即重新拉第一页刷新（若对话框还开着） */
@@ -1012,7 +1012,7 @@ public class CommentListActivity extends BaseActivity {
         if (mSubRoot == null || mSubRoot.rpid != root || mSubListView == null) {
             return;
         }
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -1035,7 +1035,7 @@ public class CommentListActivity extends BaseActivity {
                 } catch (Exception ignored) {
                 }
             }
-        }).start();
+        });
     }
 
     private int dp(int v) {
@@ -1059,7 +1059,7 @@ public class CommentListActivity extends BaseActivity {
             return;
         }
         final int sort = mSubSort;
-        new Thread(new Runnable() {
+        com.android.oldbili.retro.util.Threads.submit(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -1099,7 +1099,7 @@ public class CommentListActivity extends BaseActivity {
                     });
                 }
             }
-        }).start();
+        });
     }
 
     /** 标题显示评论总数（接口返回 all_count 后才显示） */
