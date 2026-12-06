@@ -57,6 +57,7 @@ public class SimpleDanmakuView extends View implements IDanmakuView {
     private float mDensity = 1f;
 
     private int mLines;
+    private int mLastLayoutH;
     private float mLineHeight;
     private float mScrollWindowMs = 8000f;
 
@@ -112,6 +113,7 @@ public class SimpleDanmakuView extends View implements IDanmakuView {
         if (h <= 0) {
             return;
         }
+        mLastLayoutH = h;
         mPaint.setTextSize(Math.max(8f, 25f * (mDensity - 0.6f) * mUserSize));
         Paint.FontMetrics fm = mPaint.getFontMetrics();
         float baseH = fm.bottom - fm.top;
@@ -154,6 +156,7 @@ public class SimpleDanmakuView extends View implements IDanmakuView {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
+        mLastLayoutH = h;
         layoutTracks();
         resetAssignments();
     }
@@ -196,6 +199,10 @@ public class SimpleDanmakuView extends View implements IDanmakuView {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (getHeight() > 0 && getHeight() != mLastLayoutH) {
+            layoutTracks();
+            resetAssignments();
+        }
         super.onDraw(canvas);
         if (mItems.isEmpty() || getWidth() <= 0 || getHeight() <= 0) {
             return;
