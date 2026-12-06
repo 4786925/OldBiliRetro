@@ -400,6 +400,11 @@ public class MessageApi {
             msg.text = parseContent(m.optString("content", ""));
             list.add(msg);
         }
+        // 老消息可能没有 msg_seqno：用响应里的 min_seqno 当游标，保证还能往前翻
+        long minSeq = data.optLong("min_seqno", 0);
+        if (!list.isEmpty() && list.get(0).seqno <= 0 && minSeq > 0) {
+            list.get(0).seqno = minSeq;
+        }
         return list;
     }
 
