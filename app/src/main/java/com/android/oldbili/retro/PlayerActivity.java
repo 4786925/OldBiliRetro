@@ -106,6 +106,8 @@ public class PlayerActivity extends Activity {
     private boolean mExitToastShown;
     private Runnable mClearExitFlagRunnable;
     private boolean mUserSeeking;
+    private boolean mWasPlayingBeforeSeek;
+    private boolean mSeeking;
     private boolean mLongPressSpeed;
     /** 当前倍速（准备完成后要重新应用，否则会被重置为 1.0） */
     private float mSpeed = 1f;
@@ -349,6 +351,9 @@ public class PlayerActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
+                        if (mSeeking) {
+                            return; // seek 期间的伪完成事件
+                        }
                         if (Sp.getBoolean(Sp.SET_PLAYER_LOOP, false) && !mIsLive) {
                             // 洗脑循环
                             mPlayer.seekTo(0);
@@ -1190,6 +1195,7 @@ public class PlayerActivity extends Activity {
             @Override
             public void onStartTrackingTouch(SeekBar seekBar) {
                 mUserSeeking = true;
+                mWasPlayingBeforeSeek = mPlayer != null && mPlayer.isPlaying();
             }
 
             @Override
