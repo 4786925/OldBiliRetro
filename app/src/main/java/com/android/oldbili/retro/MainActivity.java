@@ -56,6 +56,18 @@ public class MainActivity extends BaseActivity {
         setupNotify();
         setShowBack(false);
         setContentView(R.layout.activity_main);
+        long timeOffset = com.android.oldbili.retro.util.Sp.getLong("server_time_offset", 0);
+        if (Math.abs(timeOffset) > 300000L
+                && !com.android.oldbili.retro.util.Sp.getBoolean("time_warned", false)) {
+            com.android.oldbili.retro.util.Sp.putBoolean("time_warned", true);
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("设备时间可能不准")
+                    .setMessage("设备时间与网络时间相差约 " + (timeOffset / 60000L)
+                            + " 分钟，可能导致登录或证书校验失败，建议校正系统时间。")
+                    .setPositiveButton("知道了", null)
+                    .show();
+        }
+
         maybeAskPlaybackCache();
 
         mContent = (FrameLayout) findViewById(R.id.content);

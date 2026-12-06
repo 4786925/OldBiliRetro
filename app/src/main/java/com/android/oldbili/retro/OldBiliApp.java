@@ -59,6 +59,19 @@ public class OldBiliApp extends Application {
         // 预热 UA 与 Cookie 静态块
         HttpUtil.TAG.length();
         notifyLastCrash();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    long server = com.android.oldbili.retro.net.HttpUtil.fetchServerTimeMs();
+                    if (server > 0) {
+                        long offset = server - System.currentTimeMillis();
+                        Sp.putLong("server_time_offset", offset);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }).start();
         if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 14) {
             registerFontCallbacks();
         }
