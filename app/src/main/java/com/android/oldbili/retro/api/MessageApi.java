@@ -382,6 +382,7 @@ public class MessageApi {
         } else if (endTs > 0) {
             url += "&end_ts=" + endTs;
         }
+        android.util.Log.i("MessageApi", "fetch end_seqno=" + endSeqno + " end_ts=" + endTs);
         JSONObject data = BiliApi.check(new JSONObject(new org.json.JSONTokener(HttpUtil.vcGet(url, true))));
         JSONArray messages = data.optJSONArray("messages");
         if (messages == null) {

@@ -169,6 +169,9 @@ public class MessageActivity extends BaseActivity {
                             if (mMessages.size() > 0) {
                                 mMinSeqno = mMessages.get(0).seqno;
                                 mMinTs = mMessages.get(0).time;
+                                if (getIntent().getBooleanExtra("debug_load_all", false)) {
+                                    debugDumpAll();
+                                }
                             }
                             mList.setAdapter(new ListAdapters.MsgList(MessageActivity.this,
                                     mMessages, mMyUid, mFace));
@@ -183,6 +186,31 @@ public class MessageActivity extends BaseActivity {
                         }
                     });
                 }
+            }
+        }).start();
+    }
+
+    private void debugDumpAll() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                long cursor = mMinSeqno;
+                int page = 0;
+                while (page < 30 && cursor > 0) {
+                    try {
+                        java.util.List<com.android.oldbili.retro.model.PrivateMessage> list =
+                                MessageApi.getMessages(mUid, cursor, 0);
+                        android.util.Log.i("MessageApi", "debug page=" + page
+                                + " got=" + list.size() + " cursor=" + cursor);
+                        if (list.size() == 0) break;
+                        cursor = list.get(0).seqno;
+                        page++;
+                    } catch (Throwable t) {
+                        android.util.Log.e("MessageApi", "debug failed", t);
+                        break;
+                    }
+                }
+                android.util.Log.i("MessageApi", "debug done pages=" + page);
             }
         }).start();
     }
