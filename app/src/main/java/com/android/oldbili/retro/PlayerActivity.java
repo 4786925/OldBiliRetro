@@ -953,7 +953,7 @@ public class PlayerActivity extends Activity {
                     }
                     } catch (Exception ignored) {
                     }
-                    if (mPlayer != null && mPrepared) {
+                    if (mPlaybackStarted) {
                         try {
                             mAudioPlayer.start();
                             long target = mAudioSyncTarget > 0 ? mAudioSyncTarget
