@@ -60,6 +60,10 @@ public class SplashActivity extends BaseActivity {
         TextView version = (TextView) findViewById(R.id.version);
         version.setText("版本 " + DeviceInfoUtil.getAppVersion(this));
 
+        if (getIntent() != null && getIntent().getBooleanExtra("obr_skip_eula", false)) {
+            Sp.putBoolean(Sp.EULA_OK, true);
+            Sp.putFloat(Sp.UI_SCALE, 1.0f);
+        }
         boolean eulaOk = Sp.getBoolean(Sp.EULA_OK, false);
         if (!eulaOk) {
             // 首次安装：先看规约
