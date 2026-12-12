@@ -30,7 +30,7 @@
     <string name="click_retry">点击重试</string>
     <string name="empty">这里空空如也</string>
     <string name="load_more">加载更多</string>
-    <string name="no_more">— 没有更多评论了 —</string>
+    <string name="no_more">没有更多了</string>
     <string name="pull_refresh">下拉刷新</string>
     <string name="pull_refresh_release">松开立即刷新</string>
     <string name="pull_refreshing">正在刷新…</string>

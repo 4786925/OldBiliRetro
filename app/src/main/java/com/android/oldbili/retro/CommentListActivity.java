@@ -52,10 +52,6 @@ public class CommentListActivity extends BaseActivity {
     private long mRateLimitedUntil;
     /** 已加载页数（游标缺失时用 pn 兜底） */
     private int mPageLoaded = 0;
-    private android.widget.TextView mSubRootText;
-    private long mLastSubRootId;
-    private final java.util.HashMap<Long,int[]> mSubScroll = new java.util.HashMap<Long,int[]>();
-    private long mUpMid;
     private boolean mHadPicture;
     private byte[] mPictureBytes;
     private String mPictureName = "";
@@ -85,7 +81,6 @@ public class CommentListActivity extends BaseActivity {
             }
         }
         mType = getIntent().getIntExtra("type", 1);
-        mUpMid = getIntent().getLongExtra("up_mid", 0);
         mSort = Sp.getIntCompat(Sp.SET_COMMENT_SORT, 3);
         updateSortStyle();
         setTitle(mSort == 2 ? R.string.comment_sort_new_title : R.string.comment_sort_hot_title);
@@ -193,19 +188,6 @@ public class CommentListActivity extends BaseActivity {
     }
 
     /** 排序样式：选中的高亮 */
-    private void markUp(java.util.List<Comment> list) {
-        if (mUpMid <= 0 || list == null) {
-            return;
-        }
-        for (int i = 0; i < list.size(); i++) {
-            Comment c = list.get(i);
-            if (c.mid == mUpMid) {
-                c.isUp = true;
-            }
-            markUp(c.replies);
-        }
-    }
-
     private void updateSortStyle() {
         TextView hot = (TextView) findViewById(R.id.sort_hot);
         TextView fresh = (TextView) findViewById(R.id.sort_new);
@@ -317,7 +299,6 @@ public class CommentListActivity extends BaseActivity {
                                 }
                             } catch (Exception ignored) {
                             }
-                            markUp(comments);
                             mComments.addAll(comments);
                             mPageLoaded++;
                             long totalCount = CommentApi.sLastTotal;
@@ -811,18 +792,6 @@ public class CommentListActivity extends BaseActivity {
     }
 
     /** 打开/更新楼中楼对话框 */
-    private void saveSubScroll() {
-        try {
-            if (mSubListView != null && mLastSubRootId != 0) {
-                int first = mSubListView.getFirstVisiblePosition();
-                android.view.View child = mSubListView.getChildAt(0);
-                int top = child == null ? 0 : child.getTop();
-                mSubScroll.put(Long.valueOf(mLastSubRootId), new int[]{first, top});
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
     private void openSubDialog() {
         final Comment root = mSubRoot;
         if (root == null) {
@@ -882,15 +851,6 @@ public class CommentListActivity extends BaseActivity {
             bar.addView(mSubTabHot);
             bar.addView(mSubTabNew);
             mSubContainer.addView(bar);
-
-            mSubRootText = new TextView(CommentListActivity.this);
-            mSubRootText.setTextSize(12);
-            mSubRootText.setTextColor(0xFFDDDDDD);
-            mSubRootText.setBackgroundColor(0xFF1A1A1A);
-            mSubRootText.setPadding(dp(8), dp(6), dp(8), dp(6));
-            mSubContainer.addView(mSubRootText, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT));
             // 对话框容器是 wrap_content，这里必须给固定高度，否则列表高度为 0
             mSubContainer.addView(mSubListView, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, dp(340)));
@@ -923,17 +883,6 @@ public class CommentListActivity extends BaseActivity {
         }
         mSubListView.setAdapter(mSubAdapter);
         mSubAdapter.setItems(mSubs);
-        if (mSubRootText != null) {
-            mSubRootText.setText(root.userName + "：" + root.message);
-        }
-        int[] saved = mSubScroll.get(Long.valueOf(root.rpid));
-        if (saved != null) {
-            try {
-                mSubListView.setSelectionFromTop(saved[0], saved[1]);
-            } catch (Throwable ignored) {
-            }
-        }
-        mLastSubRootId = root.rpid;
 
         // 对话框关掉后要能再次打开（之前只创建一次，导致第二次点“查看回复”没反应）
         if (mSubDialog == null || !mSubDialog.isShowing()) {
