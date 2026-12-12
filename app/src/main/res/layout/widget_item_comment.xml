@@ -35,6 +35,20 @@
                 android:textSize="12sp" />
 
             <TextView
+                android:id="@+id/up_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="4dp"
+                android:layout_marginRight="4dp"
+                android:background="@drawable/comment_up_badge"
+                android:paddingLeft="3dp"
+                android:paddingRight="3dp"
+                android:text="UP"
+                android:textColor="#FFFF4444"
+                android:textSize="9sp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/like"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

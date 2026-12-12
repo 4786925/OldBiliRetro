@@ -78,6 +78,7 @@ public class ListHolders {
         public final View itemView;
         public final ImageView avatar;
         public final TextView name;
+        public final TextView upBadge;
         public final TextView sign;
         public final TextView right;
 
@@ -85,6 +86,7 @@ public class ListHolders {
             itemView = inflater.inflate(R.layout.widget_item_user, parent, false);
             avatar = (ImageView) itemView.findViewById(R.id.avatar);
             name = (TextView) itemView.findViewById(R.id.name);
+            upBadge = (TextView) itemView.findViewById(R.id.up_badge);
             sign = (TextView) itemView.findViewById(R.id.sign);
             right = (TextView) itemView.findViewById(R.id.right);
         }
@@ -150,8 +152,7 @@ public class ListHolders {
             // 名字 + 等级（LV0~LV6+，蓝色，参考官方样式：昵称     LV6）
             String levelLabel = "LV" + (comment.level >= 6
                     ? "6+" : String.valueOf(Math.max(0, comment.level)));
-            String nameText = comment.userName + (comment.isUp ? " (UP)" : "")
-                    + "    " + levelLabel;
+            String nameText = comment.userName + "    " + levelLabel;
             android.text.SpannableString ss = new android.text.SpannableString(nameText);
             int lvStart = nameText.length() - levelLabel.length();
             ss.setSpan(new android.text.style.ForegroundColorSpan(0xFF33B5E5),

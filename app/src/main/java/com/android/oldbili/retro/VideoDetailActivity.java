@@ -534,6 +534,7 @@ public class VideoDetailActivity extends BaseActivity {
                 Intent intent = new Intent(VideoDetailActivity.this, CommentListActivity.class);
                 intent.putExtra("oid", mDetail.aid);
                 intent.putExtra("type", 1);
+                intent.putExtra("up_mid", mDetail.upMid);
                 startActivity(intent);
             }
         });

@@ -147,6 +147,10 @@ public class CommentApi {
         }
         c.time = r.optLong("ctime", 0);
         c.like = r.optLong("like", 0);
+        JSONObject replyControl = r.optJSONObject("reply_control");
+        if (replyControl != null) {
+            c.location = replyControl.optString("location", "");
+        }
         JSONObject upAction = r.optJSONObject("up_action");
         if (upAction != null && upAction.optInt("like", 0) > 0) {
             c.isUp = true;
