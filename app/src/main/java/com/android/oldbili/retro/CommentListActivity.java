@@ -53,6 +53,7 @@ public class CommentListActivity extends BaseActivity {
     /** 已加载页数（游标缺失时用 pn 兜底） */
     private int mPageLoaded = 0;
     private android.widget.TextView mSubRootText;
+    private com.android.oldbili.retro.widget.ListHolders.CommentHolder mSubRootHolder;
     private long mLastSubRootId;
     private final java.util.HashMap<Long,int[]> mSubScroll = new java.util.HashMap<Long,int[]>();
     private long mUpMid;
@@ -883,12 +884,10 @@ public class CommentListActivity extends BaseActivity {
             bar.addView(mSubTabNew);
             mSubContainer.addView(bar);
 
-            mSubRootText = new TextView(CommentListActivity.this);
-            mSubRootText.setTextSize(12);
-            mSubRootText.setTextColor(0xFFDDDDDD);
-            mSubRootText.setBackgroundColor(0xFF1A1A1A);
-            mSubRootText.setPadding(dp(8), dp(6), dp(8), dp(6));
-            mSubContainer.addView(mSubRootText, new LinearLayout.LayoutParams(
+            mSubRootHolder = new com.android.oldbili.retro.widget.ListHolders.CommentHolder(
+                    getLayoutInflater(), mSubContainer);
+            mSubRootHolder.itemView.setBackgroundColor(0xFF1A1A1A);
+            mSubContainer.addView(mSubRootHolder.itemView, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT));
             // 对话框容器是 wrap_content，这里必须给固定高度，否则列表高度为 0
@@ -923,8 +922,8 @@ public class CommentListActivity extends BaseActivity {
         }
         mSubListView.setAdapter(mSubAdapter);
         mSubAdapter.setItems(mSubs);
-        if (mSubRootText != null) {
-            mSubRootText.setText(root.userName + "：" + root.message);
+        if (mSubRootHolder != null) {
+            mSubRootHolder.bind(root);
         }
         int[] saved = mSubScroll.get(Long.valueOf(root.rpid));
         if (saved != null) {
