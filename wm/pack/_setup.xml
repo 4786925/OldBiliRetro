@@ -1,0 +1,38 @@
+<wap-provisioningdoc>
+<characteristic type="Install">
+<parm name="InstallPhase" value="install" />
+<parm name="AppName" value="OldBiliRetro" />
+<parm name="InstallDir" value="%CE1%\OldBiliRetro" translation="install" />
+<parm name="NumDirs" value="2" />
+<parm name="NumFiles" value="2" />
+<parm name="NumRegKeys" value="0" />
+<parm name="NumRegVals" value="0" />
+<parm name="NumShortcuts" value="1" />
+</characteristic>
+<characteristic type="FileOperation">
+<characteristic type="%InstallDir%" translation="install">
+<characteristic type="MakeDir" />
+<characteristic type="OldBiliRetro.exe" translation="install">
+<characteristic type="Extract">
+<parm name="Source" value="OBR~1.001" />
+<parm name="WarnIfSkip" />
+</characteristic>
+</characteristic>
+<characteristic type="obarm.dll" translation="install">
+<characteristic type="Extract">
+<parm name="Source" value="OBRARM~1.002" />
+<parm name="WarnIfSkip" />
+</characteristic>
+</characteristic>
+</characteristic>
+<characteristic type="%CE11%" translation="install">
+<characteristic type="MakeDir" />
+<characteristic type="老版哔哩.lnk" translation="install">
+<characteristic type="Shortcut">
+<parm name="Source" value="%InstallDir%\OldBiliRetro.exe" translation="install" />
+</characteristic>
+</characteristic>
+</characteristic>
+</characteristic>
+<characteristic type="Registry" />
+</wap-provisioningdoc>

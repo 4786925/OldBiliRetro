@@ -41,3 +41,8 @@ obr_files/
 
 # 本地备份（服务器历史 APK）
 backup/
+
+# Windows Mobile 构建产物（不入库）
+wm/dist/
+wm/**/bin/
+wm/**/obj/
