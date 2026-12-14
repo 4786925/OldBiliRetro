@@ -425,6 +425,13 @@ public final class IjkMediaPlayer extends AbstractMediaPlayer {
         _setDataSource(path, null, null);
     }
 
+    /** DASH：视频流 + 音频流交给同一个 native 播放器，由音频主时钟同步 */
+    public void setDashDataSource(String videoUrl, String audioUrl)
+            throws IOException, IllegalArgumentException, SecurityException, IllegalStateException {
+        mDataSource = videoUrl;
+        _setDashDataSource(videoUrl, audioUrl);
+    }
+
     /**
      * Sets the data source (file-path or http/rtsp URL) to use.
      *
@@ -520,6 +527,9 @@ public final class IjkMediaPlayer extends AbstractMediaPlayer {
             throws IllegalArgumentException, SecurityException, IllegalStateException {
         _setAndroidIOCallback(androidIO);
     }
+
+    private native void _setDashDataSource(String videoUrl, String audioUrl)
+            throws IOException;
 
     private native void _setDataSource(String path, String[] keys, String[] values)
             throws IOException, IllegalArgumentException, SecurityException, IllegalStateException;
