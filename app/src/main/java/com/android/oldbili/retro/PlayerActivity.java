@@ -75,6 +75,7 @@ public class PlayerActivity extends Activity {
     private IjkMediaPlayer mPlayer;
     private FrameLayout mSurfaceContainer;
     private SurfaceView mSurfaceView;
+    private SurfaceHolder mDisplayHolder;
     private master.flame.danmaku.controller.IDanmakuView mDanmakuView;
     private SimpleDanmakuView mSimpleDanmaku;
     private boolean mPlaybackStarted;
@@ -189,6 +190,9 @@ public class PlayerActivity extends Activity {
             com.android.oldbili.retro.util.Sp.putString(
                     com.android.oldbili.retro.util.Sp.SET_PLAYER_CORE, "external");
         }
+        if (getIntent() != null && android.os.Build.VERSION.SDK_INT >= 14 && getIntent().getBooleanExtra("force_dash", false)) {
+            com.android.oldbili.retro.util.Sp.putString(Sp.SET_STREAM_FORMAT, "dash");
+        }
         if (getIntent() != null && getIntent().getBooleanExtra("force_lite_danmaku", false)) {
             com.android.oldbili.retro.util.Sp.putBoolean("set_danmaku_lite", true);
         }
@@ -240,6 +244,28 @@ public class PlayerActivity extends Activity {
 
     // ==================== 画面与播放器 ====================
 
+    private void attachDisplayHolder(SurfaceHolder holder) {
+        if (mPlayer == null || holder == null) {
+            return;
+        }
+        if (mDisplayHolder == holder) {
+            return;
+        }
+        detachDisplayHolder();
+        mPlayer.setDisplay(holder);
+        mDisplayHolder = holder;
+    }
+
+    private void detachDisplayHolder() {
+        if (mPlayer != null) {
+            try {
+                mPlayer.setDisplay(null);
+            } catch (Exception ignored) {
+            }
+        }
+        mDisplayHolder = null;
+    }
+
     private void initPlayerSurface() {
         boolean emulatorRender = Sp.getBoolean(Sp.SET_EMULATOR_RENDER, false);
         // 统一使用 SurfaceView：Android 1.6/2.1 没有 TextureView
@@ -248,23 +274,20 @@ public class PlayerActivity extends Activity {
         mSurfaceView.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override
             public void surfaceCreated(SurfaceHolder holder) {
-                android.util.Log.i("OBRPlayer", "surfaceCreated player=" + (mPlayer != null));
-                if (mPlayer != null) {
-                    mPlayer.setDisplay(holder);
-                }
+                attachDisplayHolder(holder);
             }
 
             @Override
             public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
-                android.util.Log.i("OBRPlayer", "surfaceChanged " + width + "x" + height
-                        + " player=" + (mPlayer != null));
-                if (mPlayer != null) {
-                    mPlayer.setDisplay(holder);
-                }
+                // 同一个 Surface 只挂一次；尺寸变化不再重挂，避免 native 正在渲染时换窗口
+                attachDisplayHolder(holder);
             }
 
             @Override
             public void surfaceDestroyed(SurfaceHolder holder) {
+                if (mDisplayHolder == holder) {
+                    detachDisplayHolder();
+                }
             }
         });
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
@@ -307,11 +330,8 @@ public class PlayerActivity extends Activity {
     }
 
     private void initPlayer() {
-        android.util.Log.i("OBRPlayer", "initPlayer begin");
         mPlayer = new IjkMediaPlayer();
-        android.util.Log.i("OBRPlayer", "ctor done");
         setIjkOptions();
-        android.util.Log.i("OBRPlayer", "options done");
         mPlayer.setScreenOnWhilePlaying(true);
         mPlayer.setOnPreparedListener(new IMediaPlayer.OnPreparedListener() {
             @Override
@@ -438,7 +458,7 @@ public class PlayerActivity extends Activity {
                             if (target > 0) {
                                 mAudioPlayer.seekTo((int) target);
                             }
-                            android.util.Log.i("Player", "audio start target=" + target);
+                            // audio start diagnostics removed for release
                         }
                     } catch (Exception ignored) {
                     }
@@ -544,14 +564,14 @@ public class PlayerActivity extends Activity {
         // MediaCodec 是 API 16 才有的，2.x 只能软解
         boolean hwDecode = mHardwareDecode && com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 16;
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec", hwDecode ? 1 : 0);
-        // 2.3 以下没有 libOpenSLES，固定走 AudioTrack
-        player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "opensles", 0);
+        // 2.3~4.x 老 AudioTrack 输出节奏异常，优先用 OpenSL ES；2.2 以下不支持 OpenSL
+        player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "opensles",
+                (android.os.Build.VERSION.SDK_INT >= 9 && android.os.Build.VERSION.SDK_INT < 16) ? 1 : 0);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-auto-rotate", 1);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-handle-resolution-change", 1);
-        // 2.x 上不主动丢帧，让软件解码按自己的能力出帧；2.3+ 保持原设置
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "framedrop",
-                com.android.oldbili.retro.util.DeviceCompat.sdkInt() < 9 ? -1
-                        : (Sp.getBoolean(Sp.SET_DECODER_FRAMEDROP, true) ? 4 : -1));
+                Sp.getBoolean(Sp.SET_DECODER_FRAMEDROP, true) ? 1 : -1);
+        player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "skip-calc-frame-rate", 1);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "start-on-prepared", 1);
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "max-buffer-size", 15 * 1024 * 1024);
         // 变速需要 SoundTouch，否则部分设备 setSpeed 静默无效
@@ -765,9 +785,9 @@ public class PlayerActivity extends Activity {
     // dash 音轨（番剧大会员高清：画面/声音分离，双播放器同步）
     private android.media.MediaPlayer mAudioPlayer;
     private String mAudioUrl = "";
+    private boolean mNativeDash;
 
     private void startPlay(String url) {
-        android.util.Log.i("OBRPlayer", "startPlay len=" + (url == null ? 0 : url.length()));
         if (url != null
                 && "external".equals(com.android.oldbili.retro.util.Sp.getString(
                         com.android.oldbili.retro.util.Sp.SET_PLAYER_CORE, "builtin"))
@@ -788,8 +808,6 @@ public class PlayerActivity extends Activity {
                     ext.putExtra("title", mTitle);
                 }
                 final long handoffCid = com.android.oldbili.retro.api.VideoApi.getCurrentCid();
-                android.util.Log.i("OBRPlayer", "ext handoff cid=" + handoffCid
-                        + " dm=" + mDanmakuEnabled);
                 if (mDanmakuEnabled && handoffCid > 0) {
                     new Thread(new Runnable() {
                         @Override
@@ -810,8 +828,6 @@ public class PlayerActivity extends Activity {
                                         if (finalXml != null && finalXml.length() > 0) {
                                             ext.putExtra("danmaku_xml", finalXml);
                                         }
-                                        android.util.Log.i("OBRPlayer", "ext start xml="
-                                                + (finalXml == null ? 0 : finalXml.length()));
                                         startActivity(ext);
                                     } catch (Throwable t) {
                                         android.util.Log.e("OBRPlayer", "ext start failed", t);
@@ -845,6 +861,7 @@ public class PlayerActivity extends Activity {
         // 每次完整重建播放器实例：reset 复用在新系统/IJK 组合下切源会随机失败
         // （黑屏/播放失败），完整重建虽然多花 1~2 秒，但每次都能稳定出画面。
         if (mPlayer != null) {
+            detachDisplayHolder();
             try {
                 mPlayer.release();
             } catch (Exception ignored) {
@@ -852,24 +869,26 @@ public class PlayerActivity extends Activity {
             mPlayer = null;
         }
         initPlayer();
-        // SurfaceView 路线（老设备）：surface 在播放器创建前就已就绪，必须在这里补挂显示
-        if (mSurfaceView != null) {
-            try {
-                android.util.Log.i("OBRPlayer", "setDisplay valid="
-                        + mSurfaceView.getHolder().getSurface().isValid()
-                        + " w=" + mSurfaceView.getWidth() + " h=" + mSurfaceView.getHeight());
-                mPlayer.setDisplay(mSurfaceView.getHolder());
-            } catch (Throwable e) {
-                android.util.Log.e("OBRPlayer", "setDisplay failed: " + e, e);
-            }
+        // SurfaceView 路线：surface 在播放器创建前就已就绪，必须在这里补挂显示
+        if (mSurfaceView != null && mSurfaceView.getHolder().getSurface().isValid()) {
+            attachDisplayHolder(mSurfaceView.getHolder());
         }
+        mNativeDash = false;
         try {
-            mPlayer.setDataSource(url);
+            if (mAudioUrl != null && mAudioUrl.length() > 0) {
+                String audio = mAudioUrl;
+                mPlayer.setDashDataSource(url, audio);
+                mNativeDash = true;
+            } else {
+                mPlayer.setDataSource(url);
+            }
             mPlayer.prepareAsync();
         } catch (Exception e) {
             onPlayError();
         }
-        startAudioPlayer();
+        if (!mNativeDash) {
+            startAudioPlayer();
+        }
     }
 
     private int mAudioCandidateIndex;
@@ -944,7 +963,6 @@ public class PlayerActivity extends Activity {
             player.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
                 @Override
                 public void onPrepared(android.media.MediaPlayer mp) {
-                    android.util.Log.i("Player", "音轨候选[" + index + "] prepared OK");
                     mAudioStallChecks = 0;
                     mAudioReady = true;
                     try {
@@ -963,7 +981,6 @@ public class PlayerActivity extends Activity {
                             if (target > 0) {
                                 mAudioPlayer.seekTo((int) target);
                             }
-                            android.util.Log.i("Player", "audio prepared start target=" + target);
                         } catch (Exception ignored) {
                         }
                     }
@@ -1236,6 +1253,7 @@ public class PlayerActivity extends Activity {
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
+            resetTempSpeed();
                 mUserSeeking = false;
                 if (mPlayer != null && mPrepared && !mIsLive) {
                     long target = mPlayer.getDuration() * seekBar.getProgress() / 1000;
@@ -1293,6 +1311,7 @@ public class PlayerActivity extends Activity {
 
     /** 倍速选择：0.75 / 1 / 1.25 / 1.5 / 2 */
     private void showSpeedDialog() {
+        resetTempSpeed();
         if (mPlayer == null || !mPrepared || mIsLive) {
             toast("直播暂不支持倍速");
             return;
@@ -1444,8 +1463,7 @@ public class PlayerActivity extends Activity {
                             mAvDiffView.setText("V " + pos + "  A " + apos
                                     + "  diff " + diff + "ms");
                         }
-                        android.util.Log.i("AVDIFF", "video=" + pos + " audio=" + apos
-                                + " diff=" + diff);
+                        // AV diff diagnostic overlay is optional; do not log it in release builds.
                     }
                     // 音轨看门狗：视频在播但音轨被系统/焦点事件静默暂停时自动恢复
                     if (!mAudioFocusLost && mAudioReady && mAudioPlayer != null
@@ -2020,7 +2038,7 @@ public class PlayerActivity extends Activity {
             case MotionEvent.ACTION_CANCEL:
                 if (mLongPressSpeed && mPlayer != null) {
                     mLongPressSpeed = false;
-                    mPlayer.setSpeed(1f);
+                    mPlayer.setSpeed(mSpeed);
                 }
                 mGestureType = 0;
                 break;
@@ -2038,6 +2056,12 @@ public class PlayerActivity extends Activity {
 
     // ==================== 生命周期 ====================
 
+    private void resetTempSpeed() {
+        if (mLongPressSpeed && mPlayer != null) {
+            mLongPressSpeed = false;
+            mPlayer.setSpeed(mSpeed);
+        }
+    }
     @Override
     protected void onResume() {
         if (mSimpleDanmaku != null) {
@@ -2076,6 +2100,7 @@ public class PlayerActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        resetTempSpeed();
         if (mOrientationListener != null) {
             mOrientationListener.disable();
         }
@@ -2103,6 +2128,7 @@ public class PlayerActivity extends Activity {
             mOrientationListener.disable();
         }
         DanmakuHelper.release(mDanmakuView);
+        detachDisplayHolder();
         if (mPlayer != null) {
             mPlayer.release();
             mPlayer = null;
@@ -2204,7 +2230,6 @@ public class PlayerActivity extends Activity {
     private void startCacheDownload(final String url) {
         mCacheDownloading = true;
         showCacheProgress(0);
-        android.util.Log.i("OBRCache", "download begin");
         com.android.oldbili.retro.util.PlaybackCache.start(this, url,
                 com.android.oldbili.retro.util.PlaybackCacheUtil.SESSION_MAX_BYTES,
                 new com.android.oldbili.retro.util.PlaybackCache.Listener() {
@@ -2225,7 +2250,6 @@ public class PlayerActivity extends Activity {
                             public void run() {
                                 mCacheDownloading = false;
                                 hideCacheProgress();
-                                android.util.Log.i("OBRCache", "download done " + file.getAbsolutePath());
                                 if (mLoadingLayout != null) {
                                     mLoadingLayout.setVisibility(View.GONE);
                                 }

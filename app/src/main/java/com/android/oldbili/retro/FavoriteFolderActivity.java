@@ -27,6 +27,7 @@ import java.util.List;
 public class FavoriteFolderActivity extends BaseActivity {
 
     private ListPage mListPage;
+    private ListAdapters.FolderList mFolderAdapter;
     private final List<FavoriteFolder> mFolders = new ArrayList<FavoriteFolder>();
     private long mUpMid = -1;   // 查看别人的收藏夹列表时传 up_mid；-1 表示自己的
 
@@ -190,7 +191,9 @@ public class FavoriteFolderActivity extends BaseActivity {
                         public void run() {
                             mFolders.clear();
                             mFolders.addAll(folders);
-                            mListPage.setAdapter(new ListAdapters.FolderList(FavoriteFolderActivity.this, mFolders));
+                            mFolderAdapter = new ListAdapters.FolderList(
+                                    FavoriteFolderActivity.this, mFolders);
+                            mListPage.setAdapter(mFolderAdapter);
                             mListPage.finishLoadMore(false);
                             if (mFolders.size() == 0) {
                                 mListPage.showEmpty(mUpMid > 0 && mUpMid != Sp.getLong(Sp.MID, -1)
@@ -239,8 +242,11 @@ public class FavoriteFolderActivity extends BaseActivity {
                                 @Override
                                 public void run() {
                                     folder.cover = cover;
-                                    mListPage.setAdapter(new ListAdapters.FolderList(
-                                            FavoriteFolderActivity.this, mFolders));
+                                    if (mFolderAdapter != null) {
+                                        // Update in place instead of setAdapter: replacing the adapter
+                                        // resets ListView to the top while covers are arriving.
+                                        mFolderAdapter.notifyDataSetChanged();
+                                    }
                                 }
                             });
                         }

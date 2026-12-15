@@ -129,9 +129,6 @@
         <activity
             android:name=".FollowListActivity"
             android:exported="true" />
-        <activity
-            android:name=".DynamicActivity"
-            android:exported="true" />
 
         <!-- 下载管理 -->
         <activity

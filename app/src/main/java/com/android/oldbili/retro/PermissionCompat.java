@@ -2,8 +2,12 @@ package com.android.oldbili.retro;
 
 import android.app.Activity;
 
+import java.lang.reflect.Method;
+
 /**
- * requestPermissions 是 API 23 才有的，不能直接写在 MainActivity 里（旧系统验证器会拒绝整个类）。
+ * requestPermissions/checkSelfPermission 是 API 23 才有的。这里必须用反射调用：
+ * 旧 Dalvik 会校验方法里的直接 invokevirtual，即使外面包了 SDK>=23 判断，
+ * 也可能整类拒绝（Android 1.6 的 SettingsActivity VerifyError 即由此而来）。
  */
 public final class PermissionCompat {
 
@@ -16,7 +20,9 @@ public final class PermissionCompat {
             return true;
         }
         try {
-            return activity.checkSelfPermission(permission)
+            Method m = Activity.class.getMethod("checkSelfPermission", String.class);
+            Object result = m.invoke(activity, permission);
+            return ((Integer) result).intValue()
                     == android.content.pm.PackageManager.PERMISSION_GRANTED;
         } catch (Throwable e) {
             return true;
@@ -29,7 +35,9 @@ public final class PermissionCompat {
             return;
         }
         try {
-            activity.requestPermissions(permissions, requestCode);
+            Method m = Activity.class.getMethod("requestPermissions",
+                    String[].class, int.class);
+            m.invoke(activity, permissions, Integer.valueOf(requestCode));
         } catch (Throwable ignored) {
         }
     }

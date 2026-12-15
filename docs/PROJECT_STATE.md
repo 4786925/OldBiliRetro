@@ -1,18 +1,66 @@
 # OldBiliRetro 当前状态快照
 
-> 最后更新：2026-11-21
+> 最后更新：2026-12-16
 > 每次大改动（发版、修重大 bug、服务器变更）后，更新这个文件。
+
+## 2026-12-16 Legacy/Modern 合并（1.0.8 rc1 发版）
+
+- 用户确认 Legacy 安装量极低，可放弃 `.legacy` 包的数据；同时确认继续支持 Android 1.6。
+- 已把 Android 版合并到 `OldBiliRetro`（main）单一 base 包：`com.android.oldbili.retro`、`minSdkVersion 4`、无 flavor；原生库合并到 `app/src/main/jniLibs`，包含全部 ABI。
+- `armeabi` 继续使用无 GLES 的旧 V5 `libijksdl.so`；其他 ABI 使用当前修复版库。
+- `OldBiliRetro-106`（modern-1.0.7）不再是发布源，仅保留作历史参考。
+- 统一测试包：`OldBiliRetro/app/build/outputs/apk/app-release.apk`（约 14.6 MB，全 ABI）。Android 1.6（armeabi）MP4、Pixel 9 Android 17（arm64）MP4/DASH、x86 API10 MP4 验证通过；Lenovo A369（Android 2.3.6 / API10 / armeabi-v7a）已连机验证，MP4 360P 连续播放稳定、音画同步正常；x86_64 使用 E 盘 Android 11 / API30 镜像验证，MP4 与真 DASH 均通过。
+- x86_64 模拟器资源放在 `E:\AndroidEmulator`：系统镜像在 `E:\AndroidEmulator\system-images\android-30\default\x86_64`，AVD 在 `E:\AndroidEmulator\avd\obr_api30_x86_64`；C 盘 SDK 下只建了一个指向 E 盘镜像的 directory junction。
+- x86_64 手动测试启动脚本：`build-tools/start_android11_x86_64_emulator.bat`；启动有窗口的 API30 模拟器、等待开机并启用 Wi-Fi/数据网络，已在当前环境验证。
+- Android 1.6 设置页闪退已修复：`SettingsActivity` 直接调用 API 23 的 `requestPermissions`，旧 Dalvik 验证器因此拒绝整个类（`VerifyError`）；`PermissionCompat` 改为反射调用，并移除直接 `super.onRequestPermissionsResult`。同时 `SafeListPreference` 中 API 9 的 `SharedPreferences.Editor.apply()` 改为 API 1 的 `commit()`。已在 1.6 模拟器验证 `SettingsActivity`、`DecoderSettingsActivity`、`DanmakuSettingsActivity` 均可打开。
+- 缓存播放改为纯手动备选：移除 `MainActivity` 首次启动的缓存播放询问弹窗；设置里的开关保留，默认关闭，只有用户在设置里手动开启后才走缓存播放。主界面启动和设置页均已复测，无缓存弹窗、无崩溃。
+- 发布前旧系统审计：删除清单中不存在的 `DynamicActivity` 声明；Android 1.6 上 `NotifyService`/`DownloadService`/`DownloadNotifier` 原先直接引用 API 11 的 `Notification.Builder`，`DownloadPathUtil` 直接引用 API 8 的 `getExternalFilesDir`，会被旧 Dalvik 拒绝。已新增 `ModernNotification` 兼容助手承载 `Notification.Builder`，并为上述服务/下载通知加版本分支；`getExternalFilesDir` 改为反射。1.6 上已验证服务类可加载，不再出现 `Verifier rejected`。通知/下载的完整功能仍需 1.6 手动点测。
+- Android 1.6 下载黑屏修复：`DownloadService` 直接调用 API 5 的 `startForeground`/`stopForeground`，以及 `DownloadPathUtil` 直接引用 API 19 的 SAF `DocumentsContract`/`takePersistableUriPermission`，都会被旧 Dalvik 拒绝；已改为反射/独立 `SafDownloadFolder` 助手。无 SD 卡时，视频详情点击下载会直接提示“请插入SD卡”且不创建任务、不启动服务。1.6 上已验证服务类可加载、无 SD 时不会进入下载。
+- 收藏夹跳顶修复：`FavoriteFolderActivity.fetchCovers()` 每拿到一个封面就重新 `setAdapter`，ListView 因此反复回到顶部；改为保存适配器并 `notifyDataSetChanged()`，滚动位置不再被刷新。1.6 收藏夹页面已检查可正常打开；实际滚动体验需用户手动确认。
+- Android 1.6 虚拟 SD 卡：128MB 镜像 `E:\AndroidEmulator\sd\obr16-128m-sd.img`；r24.4.1 不挂载 SD，改用 `E:\AndroidEmulator\tools-r25.2.5` 后成功挂载（`mmcblk0`，128MB）。启动脚本已改为 r25.2.5 + 该 SD 镜像。带 SD 卡下载测试：360P 视频下载完成到 `/sdcard/Download/OldBiliRetro/av810872_360P.mp4`，SD 剩余约 112MB。另修正 Android 1.6 公共下载目录原硬编码 `/mnt/sdcard`（实际为 `/sdcard`）的问题，改用 `Environment.getExternalStorageDirectory()`。
+- 高 API 静态审计：对 release 前 class 文件按 API 4 桩类比较，app 自有类中曾发现 `SaveImageUtil` 直接引用 API 8 的 `getExternalStoragePublicDirectory`/`MediaScannerConnection.scanFile`（保存头像/图片调用处无 SDK 判断），现改为 `Environment.getExternalStorageDirectory()/Pictures` 路径，并以反射调用 MediaScanner；修复后该类在 API4 字节码比对中已无缺失引用，用户已在 Android 1.6 手动验证保存图片正常、无错误。当前 app 自有类中仅剩：`HttpProxyServer`（API 8 的 `android.util.Base64`，当前源码无调用方，疑似死代码）、`ActionBarCompat`（API 11，>=11 判断）、`AppLifecycleCompat`（API 14，>=14 判断）、`AudioFocusCompat`（API 8，>=8 判断）、`ClipboardCompat$Api11`（API 11 内部类）、`ModernNotification`（API 11 助手）、`SafDownloadFolder`（API 19 助手）。vendored support v4/v7、Danmaku、IJK 库内部还有较多 API-specific 辅助类引用（support v4 65 个、v7 2 个、Danmaku 4 个、IJK 5 个），属于第三方库设计，未改动。`android.support.v4.util.LruCache` 是随包附带的 support 类，不是系统 API。Lint NewApi 当前为 0（但做不到检测“有版本判断也直接引用”的旧 Dalvik 风险，因此以字节码 API 4 对比结果为准）。
+- `.legacy` 用户需改安装新 base 包并重新登录；不做数据迁移。
+- 版本已设为 **1.0.8 rc1**（versionCode 12）；`app/src/legacy`、`app/src/modern` 旧 flavor 原生库目录已删除，构建只保留一个全架构 APK；旧的 1.0.7fix 精简包仅在官网/GitHub 作为 HD2 历史存档保留。
+
+## 2026-12-15 HD2 支持决策（重要）
+
+- **HD2 是 Windows Mobile 设备**：只用于测试 WM 版 OldBiliRetro，不再作为 Android 版测试机。
+- 禁止用 HARET 模式下运行 Android 的 HD2 安装/测试 Android 版；该模式下音频输出约 **1.1 倍速**，是 HARET 平台问题，未来再单独修。
+- 新版 Android 版不再以 HTC HD2（HARET 安卓 2.2）为目标。
+- 如用户仍需要在 HARET Android 上使用旧版，只保留 **1.0.7 fix legacy** 旧包作过渡；官网保留旧版入口，不随新版删除。
+- 本地备份：`backup/server-apks/2026-12-15/`（含 full、armv7-lite 和校验值）。
+- 官网数据已给 1.0.7 fix 的两个 legacy 条目加 `hd2=1`，`web/download.php` 会显示 HD2 旧版入口；改的是本地网站文件，需上线部署后才生效。
+- 高版本 Android 的 SDL 根因已定位：`android_shim_window.c` 在 Android 4.0+ 仍用 `ANativeWindow` 包装结构，现代系统上存在窗口生命周期/引用释放问题，导致 `ANativeWindow_unlockAndPost` / `ANativeWindow_getWidth` 崩溃。已改为 **SDK>=14 直接转发真实 ANativeWindow，不走 shim 包装**；当前源码重建的 SDL 在 Pixel 9（Android 17）上 MP4 和真 DASH 均稳定（DASH 连续运行超过 190 秒，a/v 约 1.000x），不再需要旧 SDL 规避。
+- HD2（HARET）当前构建的音频时钟仍约 1.1x，不再为它降低原生 Android 的兼容性。
+- legacy 不能改成 V5-only：里程碑 2.1 的 V5 软解视频太慢，V7A 正常。
+
+## 2026-12-15 DASH 与里程碑
+
+- 真 DASH 已跑通：`native dash source set`、`ijkdash wrapper enabled`、`ijkdash: streams video=0 audio=1`，音频/视频分离流可正常播放。
+- 修复 DASH 清晰度选流：原来取 `dash.video[0]`（实际选中 852x480），现在按请求 qn 选中 `id == actualQn` 的视频流；里程碑 360P 请求已显示 `dash picked video qn=16 w=640 h=360`。
+- 里程碑 2.1 已按 Android<4 规则禁用 DASH、走 MP4；用户实测正常、较为完美。之前 DASH 360P 软解视频落后音频是 CPU 性能限制，DASH 不再用于该系统。
+- legacy 的 `framedrop` 之前因换行匹配问题实际没有落盘；现在源码已改为 `framedrop=1`（不再对 SDK<9 强制 -1），需重连里程碑后继续验证。
+- **Android 4.0 以下禁用 DASH**：main 与 106 的 `VideoApi` 已在 SDK<14 强制 MP4 单流，`force_dash` extra 也只在 SDK>=14 生效；Acer S300（Android 2.3.3，API10）即使传入 `force_dash` 也走 MP4。
+- Acer S300（API10）测试：OpenSL ES 创建失败后自动回退 AudioTrack；音频 1.000x，视频跟随音频正常，未发现 HD2 的倍速问题。
+- 高版本验证：Pixel 9（Android 17）arm64 当前修复版 MP4/DASH 稳定；小米 3（Android 4.4.4，API19，armeabi-v7a）MP4 与真 DASH 均稳定，AudioTrack 44100 正常、视频跟随音频。
+- Acer S300（API10）之前的旧 SDL 验证通过；当前 shim 修复不影响 SDK<14 的 Canvas 模拟路径。
+- Android 1.6 模拟器脚本：`build-tools/start_android16_emulator.bat`。使用 `tmp` 下的旧版 emulator 24.4.1 和独立 AVD `obr16`，等待开机后自动启用数据连接并设置 DNS（10.0.2.3 / 8.8.8.8）；当前 SDK 的 emulator 36 不支持 ARM 经典引擎。
+- Android 1.6 播放器闪退根因：当前源码编译的 V5 `libijksdl.so` 链接了 `libGLESv2.so`，Android 1.6 没有该库，导致 `UnsatisfiedLinkError: Library /data/data/.../libijksdl.so not found`。已把 main legacy 的 `armeabi/libijksdl.so` 换回 1.0.7fix 的无 GLES V5 版；当前 `libijkplayer`/`libijkffmpeg` + 旧 V5 SDL 在 1.6 模拟器 MP4 播放正常。后续可考虑从源码重编无 GLES 的 V5 SDL。
+- main 与 106 的 DASH 选流/音轨逻辑已同步：qn 选择、30280/30232 音轨优先、排除杜比 30250/30251 已在两边一致；但两边请求 API 的细节（main 分步 durl→dash，106 单请求）仍不完全相同，后续可继续合并。
+- 106 的 arm64/armv7 已用当前源码重新编译放入（含 shim 修复）；x86/x86_64 高版本尚未重新编译验证。
+- 2026-12-15 全 ABI 重编：modern 106 已包含 armeabi、armeabi-v7a、arm64-v8a、x86、x86_64；legacy 已重编 armeabi/armeabi-v7a（legacy 仍保留无 GLES 的旧 V5 libijksdl）。Pixel 9（arm64）MP4/DASH、Android 1.6（armeabi）MP4、x86 API10（Android 2.3）MP4 已通过；armeabi-v7a 后续已由 Lenovo A369 补齐，x86_64 后续已用 E 盘 API30 镜像补齐 MP4/DASH 验证。上述 APK 仍带诊断日志，不能直接当正式版。
+
 
 ## 版本与产物
 
 | 项目 | 值 |
 |---|---|
-| 当前版本 | **1.0.6 fix**（versionCode **9**，2026-11-21） |
-| Git 提交 | `b01c31d` |
-| GitHub Release | https://github.com/4786925/OldBiliRetro/releases/tag/v1.0.6-fix |
+| 当前版本 | **1.0.8 rc1**（versionCode **12**，2026-12-16） |
+| Git 提交 | 待发布后回填 |
+| GitHub Release | https://github.com/4786925/OldBiliRetro/releases/tag/v1.0.8-rc1 |
 | 官网 | http://136.suzushikaze274.com/ |
-| 全架构包 | `OldBiliRetro-1.0.6-fix-full.apk`（15,208,908 字节，MD5 `D348C0D3F8E19AAD354A28A553B55C3A`） |
-| V7 精简包 | `OldBiliRetro-1.0.6-fix-armv7-lite.apk`（3,212,100 字节，MD5 `B0754055B679FE86EC3E6893AFC78EF1`） |
+| 全架构包 | `OldBiliRetro-1.0.8-rc1-full.apk`（14,570,988 字节，MD5 `E37FFA714D18EA6FC5E389B902BE3B90`） |
+| 精简包 | 1.0.8 起不再发布；历史 1.0.7fix 精简包仅作 HD2 旧版存档 |
 
 ## 2026-11-21 1.0.6 fix
 

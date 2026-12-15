@@ -6,6 +6,7 @@ import android.os.Bundle;
 
 import com.android.oldbili.retro.api.VideoApi;
 import com.android.oldbili.retro.download.DownloadManager;
+import com.android.oldbili.retro.download.DownloadPathUtil;
 import com.android.oldbili.retro.download.DownloadService;
 import com.android.oldbili.retro.download.DownloadTask;
 import com.android.oldbili.retro.model.VideoDetail;
@@ -19,6 +20,11 @@ public class DevDownloadActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!DownloadPathUtil.hasSdCard()) {
+            android.widget.Toast.makeText(this, "请插入SD卡", android.widget.Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
         final String bvid = getIntent().getStringExtra("bvid");
         final long aid = getIntent().getLongExtra("aid", 0);
         final int qn = getIntent().getIntExtra("qn", 16);

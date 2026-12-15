@@ -52,21 +52,14 @@ public class DownloadNotifier {
 
             Notification n;
             if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 16) {
-                Notification.Builder b = new Notification.Builder(ctx)
-                        .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                        .setContentTitle(title)
-                        .setContentText(text)
-                        .setAutoCancel(true)
-                        .setContentIntent(pi);
                 if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 26) {
                     createChannel(nm);
-                    try {
-                        b.getClass().getMethod("setChannel", String.class)
-                                .invoke(b, CHANNEL_ID);
-                    } catch (Throwable ignored) {
-                    }
                 }
-                n = b.build();
+                n = com.android.oldbili.retro.notify.ModernNotification.simple(ctx,
+                        android.R.drawable.stat_sys_download_done, title, text, pi,
+                        com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 26
+                                ? CHANNEL_ID : null,
+                        true);
             } else {
                 n = new Notification(android.R.drawable.stat_sys_download_done, title,
                         System.currentTimeMillis());

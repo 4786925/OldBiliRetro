@@ -724,7 +724,8 @@ public class SettingsActivity extends PreferenceActivity {
     private void requestNotifyPermission() {
         try {
             if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 33) {
-                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1001);
+                PermissionCompat.request(this,
+                        new String[]{"android.permission.POST_NOTIFICATIONS"}, 1001);
             } else {
                 toast("当前系统无需单独授权，去系统设置里确认通知未被关闭即可");
             }
@@ -755,7 +756,8 @@ public class SettingsActivity extends PreferenceActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions,
                                            int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        // Do not invoke super.onRequestPermissionsResult: that method only exists on API 23+,
+        // and a direct super call makes API 4 Dalvik reject this whole class.
         if (requestCode == 1001) {
             toast(grantResults != null && grantResults.length > 0 && grantResults[0] == 0
                     ? "通知已允许" : "未允许通知，将收不到消息提醒");

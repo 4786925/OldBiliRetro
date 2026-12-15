@@ -28,7 +28,7 @@ public class SafeListPreference extends ListPreference {
                     } else {
                         s = String.valueOf(v);
                     }
-                    sp.edit().putString(getKey(), s).apply();
+                    sp.edit().putString(getKey(), s).commit();
                     return s;
                 }
             }
@@ -38,7 +38,7 @@ public class SafeListPreference extends ListPreference {
             return super.getPersistedString(defaultReturnValue);
         } catch (Throwable e) {
             try {
-                getSharedPreferences().edit().remove(getKey()).apply();
+                getSharedPreferences().edit().remove(getKey()).commit();
             } catch (Throwable ignored) {
             }
             return defaultReturnValue;

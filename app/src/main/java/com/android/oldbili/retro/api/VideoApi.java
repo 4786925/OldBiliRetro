@@ -253,22 +253,34 @@ public class VideoApi {
         String url = BiliApi.signWbi(playUrlQuery(idType, id, cid, qn));
         JSONObject data = BiliApi.check(HttpUtil.getJsonWithLogin(url));
         rememberAccept(data);
+        int actualQn = data.optInt("quality", qn);
         java.util.List<String> candidates = new java.util.ArrayList<String>();
         JSONArray durl = data.optJSONArray("durl");
         if (durl != null && durl.length() > 0) {
             collectCandidates(durl.optJSONObject(0), candidates);
         }
-        if (candidates.size() == 0) {
+        if (candidates.size() == 0 && android.os.Build.VERSION.SDK_INT >= 14) {
             JSONObject dash = data.optJSONObject("dash");
             if (dash != null) {
                 JSONArray videos = dash.optJSONArray("video");
                 if (videos != null && videos.length() > 0) {
+                    JSONObject pickedVideo = null;
+                    for (int i = 0; i < videos.length(); i++) {
+                        JSONObject v = videos.optJSONObject(i);
+                        if (v != null && v.optInt("id", -1) == actualQn) {
+                            pickedVideo = v;
+                            break;
+                        }
+                    }
+                    if (pickedVideo == null) {
+                        pickedVideo = videos.optJSONObject(0);
+                    }
                     java.util.List<String> all = new java.util.ArrayList<String>();
-                    String base = videos.optJSONObject(0).optString("baseUrl", "");
+                    String base = pickedVideo.optString("baseUrl", "");
                     if (base.length() > 0) {
                         all.add(base);
                     }
-                    JSONArray backups = videos.optJSONObject(0).optJSONArray("backupUrl");
+                    JSONArray backups = pickedVideo.optJSONArray("backupUrl");
                     if (backups != null) {
                         for (int i = 0; i < backups.length(); i++) {
                             String b = backups.optString(i, "");
@@ -281,7 +293,6 @@ public class VideoApi {
                 }
             }
         }
-        int actualQn = data.optInt("quality", qn);
         long durationMs = data.optLong("timelength", 0);
         long lastCid = data.optLong("last_play_cid", 0);
         int lastPlayMs = data.optInt("last_play_time", 0);
@@ -329,7 +340,7 @@ public class VideoApi {
     private static Object[] pgcPlayUrlUncached(long avid, long cid, long epId, int qn,
                                               boolean durlOnly)
             throws IOException, org.json.JSONException {
-        boolean mp4 = durlOnly || "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "mp4"));
+        boolean mp4 = durlOnly || android.os.Build.VERSION.SDK_INT < 14 || "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "mp4"));
         // 720P 及以下一律单流（音画同步优先）
         boolean preferDurl = mp4 || qn <= 64;
         String durlUrl = "https://api.bilibili.com/pgc/player/web/playurl?"
@@ -342,7 +353,7 @@ public class VideoApi {
             @SuppressWarnings("unchecked")
             java.util.List<String> candidates = (java.util.List<String>) first[0];
             int actualQn = (Integer) first[1];
-            if (candidates.size() > 0 && (preferDurl || actualQn >= qn)) {
+            if (candidates.size() > 0 && preferDurl) {
                 return first;
             }
         } catch (Exception ignored) {
@@ -378,7 +389,7 @@ public class VideoApi {
         if (durl != null && durl.length() > 0) {
             collectCandidates(durl.optJSONObject(0), candidates);
         }
-        if (candidates.size() == 0) {
+        if (candidates.size() == 0 && android.os.Build.VERSION.SDK_INT >= 14) {
             JSONObject dash = result.optJSONObject("dash");
             if (dash != null) {
                 JSONArray videos = dash.optJSONArray("video");
@@ -472,23 +483,23 @@ public class VideoApi {
     private static Object[] playUrlUncached(String idType, String id, long cid, int qn,
                                            boolean durlOnly)
             throws IOException, org.json.JSONException {
-        boolean mp4 = durlOnly || "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "mp4"));
+        boolean mp4 = durlOnly || android.os.Build.VERSION.SDK_INT < 14 || "mp4".equals(Sp.getString(Sp.SET_STREAM_FORMAT, "mp4"));
         // 1080P 及以下一律优先单流（同步优先）
-        boolean preferDurl = mp4 || qn <= 80;
+        boolean preferDurl = mp4;
         String durlUrl = BiliApi.signWbi(playUrlQuery(idType, id, cid, qn));
         try {
             JSONObject data = BiliApi.check(HttpUtil.getJsonWithLogin(durlUrl));
-        rememberAccept(data);
+            rememberAccept(data);
+            int actualQn = data.optInt("quality", qn);
             java.util.List<String> candidates = new java.util.ArrayList<String>();
             JSONArray durl = data.optJSONArray("durl");
             if (durl != null && durl.length() > 0) {
                 collectCandidates(durl.optJSONObject(0), candidates);
             }
-            int actualQn = data.optInt("quality", qn);
             long durationMs = data.optLong("timelength", 0);
             long lastCid = data.optLong("last_play_cid", 0);
             int lastPlayMs = data.optInt("last_play_time", 0);
-            if (candidates.size() > 0 && (preferDurl || actualQn >= qn)) {
+            if (candidates.size() > 0 && preferDurl) {
                 return new Object[]{candidates, actualQn, durationMs, lastCid, lastPlayMs, ""};
             }
         } catch (Exception ignored) {
@@ -510,7 +521,10 @@ public class VideoApi {
             }
             // 单流被服务端下线/不返回 durl 时，继续走 DASH 双流兜底
         }
-        // 只有 1080P60/2K 才走 dash 双流
+        // 只有 1080P60/2K 才走 dash 双流；Android 4.0 以下不允许 DASH
+        if (android.os.Build.VERSION.SDK_INT < 14) {
+            throw new IOException("Android 4.0 以下仅支持 MP4 单流，DASH 已禁用");
+        }
         String dashUrl = BiliApi.signWbi(playUrlQuery(idType, id, cid, qn)
                 .replace("fnval=1", "fnval=4048"));
         return parseDashPlayUrl(dashUrl, qn);
@@ -519,8 +533,12 @@ public class VideoApi {
     /** 解析 dash 播放数据：video 候选 + audio 候选（\n 分隔） */
     private static Object[] parseDashPlayUrl(String url, int qn)
             throws IOException, org.json.JSONException {
+        if (android.os.Build.VERSION.SDK_INT < 14) {
+            throw new IOException("Android 4.0 以下仅支持 MP4 单流，DASH 已禁用");
+        }
         JSONObject data = BiliApi.check(HttpUtil.getJsonWithLogin(url));
         rememberAccept(data);
+        int actualQn = data.optInt("quality", qn);
         java.util.List<String> candidates = new java.util.ArrayList<String>();
         JSONArray durl = data.optJSONArray("durl");
         if (durl != null && durl.length() > 0) {
@@ -531,13 +549,42 @@ public class VideoApi {
             JSONObject dash = data.optJSONObject("dash");
             if (dash != null) {
                 JSONArray videos = dash.optJSONArray("video");
+
                 if (videos != null && videos.length() > 0) {
-                    java.util.List<String> all = new java.util.ArrayList<String>();
-                    String base = videos.optJSONObject(0).optString("baseUrl", "");
-                    if (base.length() > 0) {
-                        all.add(base);
+
+                    JSONObject pickedVideo = null;
+
+                    for (int i = 0; i < videos.length(); i++) {
+
+                        JSONObject v = videos.optJSONObject(i);
+
+                        if (v != null && v.optInt("id", -1) == actualQn) {
+
+                            pickedVideo = v;
+
+                            break;
+
+                        }
+
                     }
-                    JSONArray backups = videos.optJSONObject(0).optJSONArray("backupUrl");
+
+                    if (pickedVideo == null) {
+
+                        pickedVideo = videos.optJSONObject(0);
+
+                    }
+
+                    java.util.List<String> all = new java.util.ArrayList<String>();
+
+                    String base = pickedVideo.optString("baseUrl", "");
+
+                    if (base.length() > 0) {
+
+                        all.add(base);
+
+                    }
+
+                    JSONArray backups = pickedVideo.optJSONArray("backupUrl");
                     if (backups != null) {
                         for (int i = 0; i < backups.length(); i++) {
                             String b = backups.optString(i, "");
@@ -547,42 +594,65 @@ public class VideoApi {
                         }
                     }
                     collectUrls(all, candidates);
+                    android.util.Log.i("VideoApi", "dash picked video qn=" + pickedVideo.optInt("id", -1)
+                            + " w=" + pickedVideo.optInt("width", 0) + " h=" + pickedVideo.optInt("height", 0));
                 }
                 JSONArray audios = dash.optJSONArray("audio");
                 if (audios != null && audios.length() > 0) {
-                    java.util.List<String> audioAll = new java.util.ArrayList<String>();
-                    String abase = audios.optJSONObject(0).optString("baseUrl", "");
-                    if (abase.length() > 0) {
-                        audioAll.add(abase);
-                    }
-                    JSONArray abackups = audios.optJSONObject(0).optJSONArray("backupUrl");
-                    if (abackups != null) {
-                        for (int i = 0; i < abackups.length(); i++) {
-                            String b = abackups.optString(i, "");
-                            if (b.length() > 0) {
-                                audioAll.add(b);
-                            }
+                    JSONObject audio = null;
+                    for (int i = 0; i < audios.length(); i++) {
+                        JSONObject a = audios.optJSONObject(i);
+                        if (a == null) {
+                            continue;
+                        }
+                        int aid = a.optInt("id", 0);
+                        if (aid == 30280) {
+                            audio = a;
+                            break;
+                        }
+                        if (aid == 30232 && audio == null) {
+                            audio = a;
+                        }
+                        if (aid != 30250 && aid != 30251 && audio == null) {
+                            audio = a;
                         }
                     }
-                    java.util.List<String> audioCandidates = new java.util.ArrayList<String>();
-                    collectUrls(audioAll, audioCandidates);
-                    if (audioCandidates.size() > 0) {
-                        StringBuilder sb = new StringBuilder();
-                        for (int i = 0; i < audioCandidates.size(); i++) {
-                            if (i > 0) {
-                                sb.append('\n');
-                            }
-                            sb.append(audioCandidates.get(i));
+                    if (audio != null) {
+                        android.util.Log.i("VideoApi", "dash picked audio id=" + audio.optInt("id", -1));
+                        java.util.List<String> audioAll = new java.util.ArrayList<String>();
+                        String abase = audio.optString("baseUrl", "");
+                        if (abase.length() > 0) {
+                            audioAll.add(abase);
                         }
-                        audioUrl = sb.toString();
+                        JSONArray abackups = audio.optJSONArray("backupUrl");
+                        if (abackups != null) {
+                            for (int i = 0; i < abackups.length(); i++) {
+                                String b = abackups.optString(i, "");
+                                if (b.length() > 0) {
+                                    audioAll.add(b);
+                                }
+                            }
+                        }
+                        java.util.List<String> audioCandidates = new java.util.ArrayList<String>();
+                        collectUrls(audioAll, audioCandidates);
+                        if (audioCandidates.size() > 0) {
+                            StringBuilder sb = new StringBuilder();
+                            for (int i = 0; i < audioCandidates.size(); i++) {
+                                if (i > 0) {
+                                    sb.append('\n');
+                                }
+                                sb.append(audioCandidates.get(i));
+                            }
+                            audioUrl = sb.toString();
+                        }
                     }
                 }
             }
         }
-        int actualQn = data.optInt("quality", qn);
         long durationMs = data.optLong("timelength", 0);
         long lastCid = data.optLong("last_play_cid", 0);
         int lastPlayMs = data.optInt("last_play_time", 0);
+        android.util.Log.i("VideoApi", "dash parsed v=" + candidates.size() + " a=" + audioUrl.length() + " qn=" + actualQn);
         return new Object[]{candidates, actualQn, durationMs, lastCid, lastPlayMs, audioUrl};
     }
 

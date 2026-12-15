@@ -46,9 +46,9 @@ obr_page_top('', 'index');
     <div class="box-body">
         <p><?php echo nl2br(h($SITE['intro'])); ?></p>
         <p>
-            兼容 <b>Android 1.6 ~ Android 17</b>（推荐 2.3 及以上）；
-            同时提供 <b>全架构包</b> 与 <b>V7 精简包</b>，
-            后者只有约 3MB，适合 64MB / 96MB 内存、存储紧张的老机器。
+            兼容 <b>Android 1.6 ~ Android 17</b>；
+            1.0.8 起统一提供单个 <b>全架构包</b>，Android 1.6 到新系统共用。
+            旧的 1.0.7 fix 精简包仅作 HD2 / 历史旧版存档保留。
         </p>
         <p class="small">
             界面还原 2013-2014 年 Holo Dark 风格：深色列表、蓝色高亮、小字号，没有现代设计。
@@ -126,20 +126,24 @@ obr_page_top('', 'index');
                 <td><a href="download.php?go=1&amp;id=<?php echo intval($LATEST_FULL['id']); ?>">下载</a></td>
             </tr>
             <?php endif; ?>
-            <?php if (is_array($LATEST_LITE)): ?>
-            <tr class="odd">
-                <td>V7 精简版</td>
-                <td>Android 2.x / 小存储</td>
-                <td><?php echo obr_fmt_size(intval($LATEST_LITE['size'])); ?></td>
-                <td><?php echo h($LATEST_LITE['version']); ?></td>
-                <td><a href="download.php?go=1&amp;id=<?php echo intval($LATEST_LITE['id']); ?>">下载</a></td>
-            </tr>
-            <?php endif; ?>
             <?php if (!is_array($LATEST_FULL)): ?>
             <tr><td colspan="5">暂无安装包，请到 GitHub Release 下载。</td></tr>
             <?php endif; ?>
         </table>
         <p class="small">下载页有 15 秒等待提示，用于抵御恶意刷流量；历史版本可在下载页查看。</p>
+    </div>
+
+    <div class="box">
+        <div class="box-title">Windows Mobile / WinCE 版 <span>预览</span></div>
+        <div class="box-body">
+            <p class="small">老版哔哩 WM：让 HTC HD2 等老设备也能看 B 站。纯 .NET Compact Framework，需要设备装有 CorePlayer 才能播放。</p>
+            <table class="list">
+                <tr><th width="22%">版本</th><th width="34%">说明</th><th width="16%">大小</th><th width="16%">日期</th><th>下载</th></tr>
+                <tr><td>CAB 安装包</td><td>装进设备内，开始菜单出现图标</td><td>105 KB</td><td>2026-12-13</td><td><a href="download.php?go=1&amp;id=101">下载</a></td></tr>
+                <tr class="odd"><td>便携版 ZIP</td><td>解压放存储卡，运行 OldBiliRetro.exe</td><td>110 KB</td><td>2026-12-13</td><td><a href="download.php?go=1&amp;id=102">下载</a></td></tr>
+            </table>
+            <p class="small">后续计划：iOS、Windows 桌面、Symbian S60、Windows Phone。</p>
+    </div>
     </div>
 </div>
 

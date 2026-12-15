@@ -88,13 +88,48 @@ if ($go === 1 && $id > 0) {
 
 /* ---- 第一步：列表 ---- */
 $list = array();
+$wmList = array();
 foreach ($VERSIONS as $v) {
     if (!empty($v['hidden']) || empty($v['file'])) {
+        continue;
+    }
+    $isWm = (isset($v['platform']) && $v['platform'] === 'wm');
+    if ($isWm) {
+        $wmList[] = $v;          // Windows Mobile 单独一块
         continue;
     }
     $list[] = $v;
 }
 usort($list, 'obr_cmp_version');
+
+$hd2List = array();
+foreach ($VERSIONS as $v) {
+    if (!empty($v['hd2']) && empty($v['hidden']) && !empty($v['file'])) {
+        $hd2List[] = $v;
+    }
+}
+
+/* Windows Mobile / WinCE 分类（与 APK 分开显示） */
+function obr_wm_block($wmList)
+{
+    if (empty($wmList)) {
+        return;
+    }
+    echo '<div class="box"><div class="box-title">Windows Mobile / WinCE 版（预览）</div><div class="box-body">';
+    echo '<p class="small">老版哔哩 WM：给 HTC HD2 等 WM6.x / WinCE 设备使用，需要设备装有 CorePlayer 才能播放。</p>';
+    echo '<table class="list">';
+    echo '<tr><th width="22%">版本</th><th width="30%">说明</th><th width="18%">大小</th><th width="18%">日期</th><th>下载</th></tr>';
+    foreach ($wmList as $w) {
+        echo '<tr><td>' . h($w['version']) . '</td>';
+        echo '<td>' . h(isset($w['notes']) ? $w['notes'] : '') . '</td>';
+        echo '<td>' . obr_fmt_size(intval($w['size'])) . '</td>';
+        echo '<td>' . h(isset($w['date']) ? $w['date'] : '') . '</td>';
+        echo '<td><a href="download.php?go=1&amp;id=' . intval($w['id']) . '">下载</a></td></tr>';
+    }
+    echo '</table>';
+    echo '<p class="small">后续计划：iOS、Windows 桌面、Symbian S60、Windows Phone。</p>';
+    echo '</div></div>';
+}
 
 function obr_cmp_version($a, $b)
 {
@@ -108,14 +143,29 @@ function obr_cmp_version($a, $b)
 
 obr_page_top('下载', 'download');
 ?>
-<div class="box">
+<?php obr_wm_block($wmList); ?>
+
+        <div class="box">
     <div class="box-title">下载 OldBiliRetro <span>请选择适合你设备的安装包</span></div>
     <div class="box-body">
         <div class="notice">
             <b>安装提示：</b>
-            安卓 2.x 老设备请选 <b>V7 精简版</b>；存储紧张时先卸载旧版再安装。
+            安卓 2.x 老设备请选择最新全架构版；1.0.8 起不再提供主程序精简版，旧的 1.0.7 fix 精简包仅作 HD2 旧版存档保留。
             如果提示「解析包错误」，说明下载不完整，请重新下载。
         </div>
+
+        <?php if (count($hd2List) > 0): ?>
+            <div class="notice" style="border-color:#d35400;">
+                <b>HTC HD2 特别说明：</b>
+                HD2 是 WM 设备，不再作为安卓版测试/兼容目标；请勿用 HARET 模式运行安卓的 HD2 安装测试本应用
+                （该模式音频约 1.1 倍速，属于 HARET 平台问题，未来再修）。
+                如仍需要用 HARET 安卓，仅建议下面保留的 1.0.7 fix 旧版作过渡。
+                <?php $hd2n = count($hd2List); foreach ($hd2List as $hi => $hv): ?>
+                    <a href="download.php?go=1&amp;id=<?php echo intval($hv['id']); ?>"><?php echo h($hv['version']); ?> ·
+                    <?php echo $hv['abi'] === 'armeabi-v7a' ? 'V7 精简版' : '全架构版'; ?></a><?php if ($hi + 1 < $hd2n) { echo ' / '; } ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
 
         <?php if (count($list) === 0): ?>
             <p>暂无可下载的安装包，请前往

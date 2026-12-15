@@ -23,6 +23,7 @@ import com.android.oldbili.retro.api.InteractionApi;
 import com.android.oldbili.retro.api.UserApi;
 import com.android.oldbili.retro.api.VideoApi;
 import com.android.oldbili.retro.download.DownloadManager;
+import com.android.oldbili.retro.download.DownloadPathUtil;
 import com.android.oldbili.retro.download.DownloadService;
 import com.android.oldbili.retro.model.Collection;
 import com.android.oldbili.retro.model.FavoriteFolder;
@@ -1063,6 +1064,10 @@ public class VideoDetailActivity extends BaseActivity {
     }
 
     private void doDownload() {
+        if (!DownloadPathUtil.hasSdCard()) {
+            toast("请插入SD卡");
+            return;
+        }
         if (!hasStoragePermission()) {
             requestStoragePermission();
             return;
@@ -1172,6 +1177,10 @@ public class VideoDetailActivity extends BaseActivity {
     }
 
     private void startDownload(boolean all, int qn, String qualityName, boolean saveCover, String coverLevel) {
+        if (!DownloadPathUtil.hasSdCard()) {
+            toast("请插入SD卡");
+            return;
+        }
         DownloadManager manager = DownloadManager.get(this);
         int count = 0;
         if (mSeasonId > 0) {

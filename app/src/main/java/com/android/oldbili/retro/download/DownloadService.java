@@ -27,7 +27,7 @@ public class DownloadService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         DownloadManager.get(this).addListener(mListener);
-        startForeground(NOTIFY_ID, buildNotification(null));
+        startForegroundCompat(buildNotification(null));
         return START_STICKY;
     }
 
@@ -35,6 +35,45 @@ public class DownloadService extends Service {
     public void onDestroy() {
         DownloadManager.get(this).removeListener(mListener);
         super.onDestroy();
+    }
+
+    /** Foreground services are API 5+; use reflection so Android 1.6 can verify this class. */
+    private void startForegroundCompat(Notification n) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 5) {
+            try {
+                Service.class.getMethod("startForeground", int.class, Notification.class)
+                        .invoke(this, new Object[]{Integer.valueOf(NOTIFY_ID), n});
+                return;
+            } catch (Throwable ignored) {
+            }
+        }
+        try {
+            NotificationManager nm =
+                    (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.notify(NOTIFY_ID, n);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void stopForegroundCompat(boolean remove) {
+        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 5) {
+            try {
+                Service.class.getMethod("stopForeground", boolean.class)
+                        .invoke(this, new Object[]{Boolean.valueOf(remove)});
+                return;
+            } catch (Throwable ignored) {
+            }
+        }
+        try {
+            NotificationManager nm =
+                    (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.cancel(NOTIFY_ID);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private final DownloadManager.Listener mListener = new DownloadManager.Listener() {
@@ -75,7 +114,7 @@ public class DownloadService extends Service {
         }
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (active == null) {
-            stopForeground(true);
+            stopForegroundCompat(true);
             return;
         }
         nm.notify(NOTIFY_ID, buildNotification(active));
@@ -92,28 +131,19 @@ public class DownloadService extends Service {
 
         // 安卓3.0+ 用 Notification.Builder；2.x 用老式通知（setLatestEventInfo）
         if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 11) {
-            Notification.Builder builder = new Notification.Builder(this)
-                    .setSmallIcon(R.drawable.ic_download)
-                    .setContentTitle(title)
-                    .setContentIntent(pi)
-                    .setOngoing(true)
-                    .setContentText(text);
-            if (task != null) {
-                builder.setProgress(100, task.percent(), false);
-            }
-            // 安卓8+ 必须挂通知渠道。compileSdk 停在 23，渠道用反射创建，保持老工具链干净
             if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 26) {
-                try {
-                    NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-                    Class<?> channelClass = Class.forName("android.app.NotificationChannel");
-                    Object channel = channelClass.getConstructor(String.class, CharSequence.class, int.class)
-                            .newInstance("download", "下载", 2); // IMPORTANCE_LOW
-                    nm.getClass().getMethod("createNotificationChannel", channelClass).invoke(nm, channel);
-                    builder.getClass().getMethod("setChannelId", String.class).invoke(builder, "download");
-                } catch (Exception ignored) {
+                NotificationManager nm =
+                        (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) {
+                    com.android.oldbili.retro.notify.ModernNotification.createChannel(
+                            nm, "download", "下载", 2);
                 }
             }
-            return builder.build();
+            return com.android.oldbili.retro.notify.ModernNotification.progress(this,
+                    R.drawable.ic_download, title, text, pi,
+                    task != null ? task.percent() : -1,
+                    com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 26
+                            ? "download" : null);
         }
 
         Notification legacy = new Notification(R.drawable.ic_download, text, System.currentTimeMillis());

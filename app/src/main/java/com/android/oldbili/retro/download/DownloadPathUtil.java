@@ -1,12 +1,9 @@
 package com.android.oldbili.retro.download;
 
-import android.content.ContentResolver;
 import android.content.Context;
-import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
-import android.provider.DocumentsContract;
 
 import com.android.oldbili.retro.util.Sp;
 
@@ -115,122 +112,6 @@ public class DownloadPathUtil {
         }
     }
 
-    /** SAF 树目录（自写的最小 TreeDocumentFile，兼容老 support 库没有 DocumentFile） */
-    public static class SafFolder implements Folder {
-        @Override
-        public Folder subFolder(String name) {
-            // SAF 目录下暂不支持自动建子目录
-            return null;
-        }
-
-        @Override
-        public String pathOf(String name) {
-            return null;
-        }
-
-        private final ContentResolver mResolver;
-        private final Uri mTreeUri;
-
-        public SafFolder(ContentResolver resolver, Uri treeUri) {
-            mResolver = resolver;
-            mTreeUri = treeUri;
-        }
-
-        private Uri buildChildUri(String name) {
-            String docId = DocumentsContract.getTreeDocumentId(mTreeUri);
-            return DocumentsContract.buildDocumentUriUsingTree(mTreeUri, docId + "/" + name);
-        }
-
-        private Uri findOrCreate(String name) {
-            String docId = DocumentsContract.getTreeDocumentId(mTreeUri);
-            Uri dirUri = DocumentsContract.buildDocumentUriUsingTree(mTreeUri, docId);
-            // 先查子文档列表找同名文件（DocumentsContract.getDocument 是隐藏 API，老工程用不上）
-            try {
-                Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(mTreeUri, docId);
-                android.database.Cursor cursor = mResolver.query(childrenUri,
-                        new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                                DocumentsContract.Document.COLUMN_DISPLAY_NAME},
-                        null, null, null);
-                if (cursor != null) {
-                    try {
-                        while (cursor.moveToNext()) {
-                            String displayName = cursor.getString(1);
-                            if (name.equals(displayName)) {
-                                String childId = cursor.getString(0);
-                                cursor.close();
-                                return DocumentsContract.buildDocumentUriUsingTree(mTreeUri, childId);
-                            }
-                        }
-                    } finally {
-                        cursor.close();
-                    }
-                }
-            } catch (Exception ignored) {
-            }
-            try {
-                return DocumentsContract.createDocument(mResolver, dirUri,
-                        "application/octet-stream", name);
-            } catch (Exception e) {
-                return null;
-            }
-        }
-
-        @Override
-        public OutputStream openOutputStream(String name) throws FileNotFoundException {
-            Uri uri = findOrCreate(name);
-            if (uri == null) {
-                throw new FileNotFoundException("SAF 创建文件失败: " + name);
-            }
-            try {
-                return mResolver.openOutputStream(uri, "rwt");
-            } catch (Exception e) {
-                throw new FileNotFoundException(e.getMessage());
-            }
-        }
-
-        @Override
-        public OutputStream openOutputStream(String name, boolean append) throws FileNotFoundException {
-            // SAF 追加写（"wa" = write+append）；不支持时退回覆盖写
-            Uri uri = findOrCreate(name);
-            if (uri == null) {
-                throw new FileNotFoundException("SAF 创建文件失败: " + name);
-            }
-            try {
-                return mResolver.openOutputStream(uri, append ? "wa" : "rwt");
-            } catch (Exception e) {
-                try {
-                    return mResolver.openOutputStream(uri, "rwt");
-                } catch (Exception e2) {
-                    throw new FileNotFoundException(e.getMessage());
-                }
-            }
-        }
-
-        @Override
-        public long length(String name) {
-            return 0;
-        }
-
-        @Override
-        public boolean rename(String from, String to) {
-            return false;
-        }
-
-        @Override
-        public String describe() {
-            return "系统文件夹(SAF)";
-        }
-
-        @Override
-        public boolean delete(String name) {
-            try {
-                return DocumentsContract.deleteDocument(mResolver, buildChildUri(name));
-            } catch (Exception e) {
-                return false;
-            }
-        }
-    }
-
     /** 应用私有目录（最后兜底） */
     public static class AppFolder extends FileFolder {
         public AppFolder(File dir) {
@@ -258,10 +139,7 @@ public class DownloadPathUtil {
         String saved = Sp.getString(Sp.SET_DOWNLOAD_DIR, "");
         if (saved != null && saved.startsWith("saf:") && com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 21) {
             try {
-                Uri tree = Uri.parse(saved.substring(4));
-                context.getContentResolver().takePersistableUriPermission(tree,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                return new SafFolder(context.getContentResolver(), tree);
+                return SafDownloadFolder.open(context, saved);
             } catch (Exception e) {
                 // URI 失效就退回普通目录
                 Sp.putString(Sp.SET_DOWNLOAD_DIR, "");
@@ -275,23 +153,35 @@ public class DownloadPathUtil {
         return getAppFallbackFolder(context);
     }
 
+    /** 下载前必须有可用的外部存储（SD 卡） */
+    public static boolean hasSdCard() {
+        return Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState());
+    }
+
     /** 公共下载文件夹里的子目录：Download/OldBiliRetro */
     public static File getPublicDownloadsDir() {
-        // getExternalStoragePublicDirectory 是安卓2.2+的接口，更老的设备直接拼路径
-        if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 8) {
-            return new File(new File(Environment.getExternalStorageDirectory(), "Download"),
-                    "OldBiliRetro");
+        // getExternalStoragePublicDirectory 是安卓2.2+的接口；这里一直用 API 1 就有的
+        // getExternalStorageDirectory，避免 Android 1.6 的 /sdcard 与硬编码 /mnt/sdcard 不一致。
+        File sd = Environment.getExternalStorageDirectory();
+        if (sd == null) {
+            sd = new File("/sdcard");
         }
-        return new File("/mnt/sdcard/Download/OldBiliRetro");
+        return new File(new File(sd, "Download"), "OldBiliRetro");
     }
 
     /** 应用私有下载目录（兜底） */
     public static AppFolder getAppFallbackFolder(Context context) {
-        File base;
+        File base = null;
         if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 8) {
-            base = context.getExternalFilesDir(null);
-        } else {
-            base = null;
+            try {
+                // getExternalFilesDir is API 8+; use reflection so API 4 Dalvik
+                // does not reject this class while verifying the method.
+                java.lang.reflect.Method method = Context.class.getMethod(
+                        "getExternalFilesDir", String.class);
+                base = (File) method.invoke(context, new Object[]{null});
+            } catch (Throwable ignored) {
+                base = null;
+            }
         }
         if (base == null || (!base.exists() && !base.mkdirs()) || !base.canWrite()) {
             base = context.getFilesDir();

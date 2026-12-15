@@ -13,8 +13,8 @@ android {
         applicationId "com.android.oldbili.retro"
         minSdkVersion 4          // Android 1.6（API 4），放弃 1.5
         targetSdkVersion 26      // Android 16 亦要求目标版本 >= 24，26 保安装
-        versionCode 11
-        versionName "1.0.7 fix"
+        versionCode 12
+        versionName "1.0.8 rc1"
 
         // IJK 官方原版库覆盖的 ABI：ARMv5/v7/v8 + x86 + x86_64（MIPS 官方不提供，去掉）
         ndk {
@@ -25,27 +25,7 @@ android {
     sourceSets {
         main {
             assets.srcDirs = ['src/main/assets']
-        }
-        modern {
-            jniLibs.srcDirs = ['src/modern/jniLibs']
-        }
-        legacy {
-            jniLibs.srcDirs = ['src/legacy/jniLibs']
-        }
-    }
-
-    flavorDimensions "sdk"
-
-    productFlavors {
-        modern {
-            dimension "sdk"
-            minSdkVersion 9
-        }
-        legacy {
-            dimension "sdk"
-            minSdkVersion 4
-            applicationIdSuffix ".legacy"
-            versionNameSuffix " legacy"
+            jniLibs.srcDirs = ['src/main/jniLibs']
         }
     }
 
@@ -63,11 +43,6 @@ android {
                 }
             }
         }
-    }
-
-    // ./gradlew assembleRelease -Pabi=armeabi-v7a 可产出只含单 ABI 的精简包
-    if (project.hasProperty('abi')) {
-        android.defaultConfig.ndk.abiFilters = [project.property('abi')]
     }
 
     buildTypes {

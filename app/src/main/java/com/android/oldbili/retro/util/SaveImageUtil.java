@@ -48,8 +48,11 @@ public class SaveImageUtil {
                 out.close();
                 return true;
             }
-            File dir = new File(Environment.getExternalStoragePublicDirectory(
-                    Environment.DIRECTORY_PICTURES), "OldBiliRetro");
+            // Do not call Environment.getExternalStoragePublicDirectory (API 8) or
+            // MediaScannerConnection.scanFile (API 8) directly here: Android 1.6's
+            // Dalvik rejects the whole class even when the branch is SDK-guarded.
+            File dir = new File(new File(Environment.getExternalStorageDirectory(), "Pictures"),
+                    "OldBiliRetro");
             if (!dir.exists()) {
                 dir.mkdirs();
             }
@@ -58,11 +61,29 @@ public class SaveImageUtil {
             fos.write(data);
             fos.flush();
             fos.close();
-            // 通知系统扫描（老安卓相册才能立刻看到）
-            try {
-                android.media.MediaScannerConnection.scanFile(context,
-                        new String[]{file.getAbsolutePath()}, null, null);
-            } catch (Exception ignored) {
+            // Media scanner is optional; call it reflectively on API 8+ only.
+            boolean scanned = false;
+            if (com.android.oldbili.retro.util.DeviceCompat.sdkInt() >= 8) {
+                try {
+                    Class<?> scanner = Class.forName("android.media.MediaScannerConnection");
+                    Class<?> listener = Class.forName(
+                            "android.media.MediaScannerConnection$OnScanCompletedListener");
+                    java.lang.reflect.Method method = scanner.getMethod("scanFile",
+                            Context.class, String[].class, String[].class, listener);
+                    method.invoke(null, context,
+                            new String[]{file.getAbsolutePath()}, null, null);
+                    scanned = true;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (!scanned) {
+                try {
+                    // API 1 broadcast fallback (Android 1.6 has no MediaScannerConnection).
+                    context.sendBroadcast(new android.content.Intent(
+                            android.content.Intent.ACTION_MEDIA_SCANNER_SCAN_FILE,
+                            android.net.Uri.fromFile(file)));
+                } catch (Throwable ignored) {
+                }
             }
             return true;
         } catch (Exception e) {
