@@ -3,6 +3,16 @@
 > 最后更新：2026-12-16
 > 每次大改动（发版、修重大 bug、服务器变更）后，更新这个文件。
 
+## 2026-12-16 1.0.8 rc1 发布
+
+- 版本：`1.0.8 rc1`，versionCode **12**；Git 提交 `3751322`，标签 `v1.0.8-rc1`。
+- GitHub Release（预发布）：https://github.com/4786925/OldBiliRetro/releases/tag/v1.0.8-rc1
+- 官网已同步：APK、versions.json、changelog.json、下载页/首页/FAQ/配置页面；官网下载令牌校验 APK 大小与 MD5 一致。
+- 唯一全架构 APK：`OldBiliRetro-1.0.8-rc1-full.apk`，14,570,988 字节，MD5 `E37FFA714D18EA6FC5E389B902BE3B90`，SHA256 `1624E8D53D12493CF6A252105C6EE05A5ED4792D194AC48F61292334AA65DCAF`。
+- 本版只发布全架构包，不再构建主程序 armv7 精简版；旧的 1.0.7fix 现代版/旧设备精简包及 WM 0.1.0 条目保留在官网/GitHub 历史中，HD2 旧入口继续保留。
+- 由于老设备 TLS 1.2 网关兼容尚未完成，GitHub 标记为 Pre-release，官网也标明 1.0.8 rc1。
+- 已清掉 Java 侧高频临时日志（PlayerPos/播放器初始化/缓存下载临时 info 日志）；Android 1.6 手动验证播放、设置、下载、SD 卡和保存图片。
+
 ## 2026-12-16 Legacy/Modern 合并（1.0.8 rc1 发版）
 
 - 用户确认 Legacy 安装量极低，可放弃 `.legacy` 包的数据；同时确认继续支持 Android 1.6。
@@ -56,7 +66,7 @@
 | 项目 | 值 |
 |---|---|
 | 当前版本 | **1.0.8 rc1**（versionCode **12**，2026-12-16） |
-| Git 提交 | 待发布后回填 |
+| Git 提交 | `3751322`（v1.0.8-rc1 标签） |
 | GitHub Release | https://github.com/4786925/OldBiliRetro/releases/tag/v1.0.8-rc1 |
 | 官网 | http://136.suzushikaze274.com/ |
 | 全架构包 | `OldBiliRetro-1.0.8-rc1-full.apk`（14,570,988 字节，MD5 `E37FFA714D18EA6FC5E389B902BE3B90`） |
