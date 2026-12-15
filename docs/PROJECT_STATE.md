@@ -13,6 +13,14 @@
 - 由于老设备 TLS 1.2 网关兼容尚未完成，GitHub 标记为 Pre-release，官网也标明 1.0.8 rc1。
 - 已清掉 Java 侧高频临时日志（PlayerPos/播放器初始化/缓存下载临时 info 日志）；Android 1.6 手动验证播放、设置、下载、SD 卡和保存图片。
 
+## 2026-12-16 官网公告与播放器页更新
+
+- 首页公告更新为 1.0.8 rc1：只发全架构包、Android 1.6~17 统一、TLS 1.2 未完成故 RC，并提示 WM 版需自行安装 CorePlayer。
+- 「老设备播放器」页改写：说明 1.0.8 rc1 内置 IJK 已支持 Android 1.6~17，外部播放器仅为备用；补充 Retro 视频播放器、第三方回退设置和旧设备注意事项。
+- WM / WinCE 部分加入 CorePlayer 外部下载链接（本站不分发，国内优先）：4d4y、博客园、DSSZ、Treo8、CSDN，另有 XDA 海外备用链接；下载页、FAQ、独立播放器页、首页均有入口。
+- `site.json` 过时的 Android 2.3 文案改为 Android 1.6；`announce.json` 已更新并部署。
+- 官网页面已部署并验证 HTTP 200，CorePlayer 链接和“老设备播放器”入口均在线上。
+
 ## 2026-12-16 Legacy/Modern 合并（1.0.8 rc1 发版）
 
 - 用户确认 Legacy 安装量极低，可放弃 `.legacy` 包的数据；同时确认继续支持 Android 1.6。

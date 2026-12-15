@@ -136,7 +136,7 @@ obr_page_top('', 'index');
     <div class="box">
         <div class="box-title">Windows Mobile / WinCE 版 <span>预览</span></div>
         <div class="box-body">
-            <p class="small">老版哔哩 WM：让 HTC HD2 等老设备也能看 B 站。纯 .NET Compact Framework，需要设备装有 CorePlayer 才能播放。</p>
+            <p class="small">老版哔哩 WM：让 HTC HD2 等老设备也能看 B 站。纯 .NET Compact Framework，需要设备装有 CorePlayer 才能播放。CorePlayer 是商业/闭源软件，本站不分发；外部下载链接见 <a href="player.php#coreplayer">老设备播放器页</a>。</p>
             <table class="list">
                 <tr><th width="22%">版本</th><th width="34%">说明</th><th width="16%">大小</th><th width="16%">日期</th><th>下载</th></tr>
                 <tr><td>CAB 安装包</td><td>装进设备内，开始菜单出现图标</td><td>105 KB</td><td>2026-12-13</td><td><a href="download.php?go=1&amp;id=101">下载</a></td></tr>

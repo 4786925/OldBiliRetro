@@ -16,6 +16,23 @@ obr_page_top('独立播放器下载', 'retroplayer');
 </div>
 
 <div class="box">
+    <div class="box-title">注意 <span>这是 Android 应用</span></div>
+    <div class="box-body">
+        <p>
+            本页的「Retro 视频播放器」是 <b>Android APK</b>，只能装在 Android 设备上。
+            <b>Windows Mobile / WinCE 设备装不了 APK</b>。
+        </p>
+        <p>
+            WM 版的播放由设备上的 <b>CorePlayer</b> 负责：
+            OldBiliRetro WM 会通过本地代理把视频流交给它播放。<br />
+            WM 版下载：<a href="download.php">下载页「Windows Mobile / WinCE 版」</a>　
+            播放器说明：<a href="player.php">外部播放器说明</a>　
+            CorePlayer 外部下载链接：<a href="player.php#coreplayer">老设备播放器页</a>
+        </p>
+    </div>
+</div>
+
+<div class="box">
     <div class="box-title">下载</div>
     <div class="box-body">
         <div class="version-item">

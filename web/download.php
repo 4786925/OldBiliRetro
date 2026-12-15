@@ -116,7 +116,7 @@ function obr_wm_block($wmList)
         return;
     }
     echo '<div class="box"><div class="box-title">Windows Mobile / WinCE 版（预览）</div><div class="box-body">';
-    echo '<p class="small">老版哔哩 WM：给 HTC HD2 等 WM6.x / WinCE 设备使用，需要设备装有 CorePlayer 才能播放。</p>';
+    echo '<p class="small">老版哔哩 WM：给 HTC HD2 等 WM6.x / WinCE 设备使用，需要设备装有 CorePlayer 才能播放。CorePlayer 是商业/闭源软件，本站不分发；外部下载链接见 <a href="player.php#coreplayer">老设备播放器页</a>。</p>';
     echo '<table class="list">';
     echo '<tr><th width="22%">版本</th><th width="30%">说明</th><th width="18%">大小</th><th width="18%">日期</th><th>下载</th></tr>';
     foreach ($wmList as $w) {
