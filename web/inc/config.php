@@ -18,7 +18,7 @@ define('OBR_VERSION', '1.0');
 $OBR_DEFAULT_SITE = array(
     'title'       => 'OldBiliRetro · 老版哔哩',
     'subtitle'    => '面向古董设备的第三方哔哩哔哩客户端',
-    'keywords'    => 'OldBiliRetro,哔哩哔哩,第三方客户端,安卓2.3,复古,Holo,弹幕,追番,GPL,开源',
+    'keywords'    => 'OldBiliRetro,哔哩哔哩,第三方客户端,安卓1.6,复古,Holo,弹幕,追番,GPL,开源',
     'description' => 'OldBiliRetro 是面向古董设备的第三方哔哩哔哩客户端，Android 1.6 ~ Android 17 全兼容，严格还原 2013-2014 年 Holo Dark 界面。',
     'announce'    => '本站为 OldBiliRetro 唯一官方发布页。请勿安装来路不明的修改版。',
     'intro'       => 'OldBiliRetro（老版哔哩）是一个完全由 AI 开发的第三方哔哩哔哩客户端，' .
